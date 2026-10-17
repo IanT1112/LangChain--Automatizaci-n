@@ -1,0 +1,9 @@
+langchain
+langchain-openai
+langgraph
+mcp
+langchain-mcp-adapters
+python-dotenv
+pydantic
+pytest
+streamlit
