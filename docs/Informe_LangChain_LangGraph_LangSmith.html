@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Análisis del ecosistema LangChain del proyecto</title>
+<style>
+body{font-family:Aptos,Arial,sans-serif;color:#222;margin:42px;line-height:1.35;font-size:11pt}
+h1{color:#000;font-size:21pt;margin-top:25px;border-bottom:1px solid #d9e2f3;padding-bottom:5px}
+h2{color:#1f4e79;font-size:15pt;margin-top:22px}
+.subtitle{font-size:12pt;color:#444}.code{font-family:Consolas,monospace;font-size:9pt;background:#f3f5f7;border-left:4px solid #1f4e79;padding:10px;white-space:pre-wrap;margin:8px 0}
+table{border-collapse:collapse;width:100%;margin:8px 0 14px}th{background:#1f4e79;color:#fff;padding:7px;text-align:left}td{border:1px solid #d9d9d9;padding:7px;vertical-align:top}tr:nth-child(even){background:#f7f9fc}
+img{max-width:100%;margin:10px 0 3px}.caption{font-size:9pt;color:#666;font-style:italic}
+</style></head><body>
+<h1>Análisis del ecosistema LangChain del proyecto</h1>
+<p class="subtitle">Asistente Académico UPAO</p>
+<p>Documento de evidencias del código, flujo de agentes, HITL, monitoreo y capas del ecosistema.</p>
+
+<h1>1 Términos del LCEL identificados</h1>
+<p>Los términos LCEL se identificaron directamente en los archivos del proyecto.</p>
+<table><tr><th>Término</th><th>Archivo y líneas</th><th>Función</th></tr>
+<tr><td>ChatOpenAI</td><td>agentes/modelo.py:3 y 17-21</td><td>Instancia el modelo de lenguaje.</td></tr>
+<tr><td>with_structured_output</td><td>agentes/clasificador.py:72-75; validador.py:76-79</td><td>Devuelve resultados según esquemas Pydantic.</td></tr>
+<tr><td>invoke</td><td>agentes/clasificador.py:77-80; validador.py:89-92</td><td>Ejecuta el modelo y obtiene la respuesta.</td></tr>
+<tr><td>Mensajes system y human</td><td>agentes/clasificador.py:78-79; validador.py:90-91</td><td>Define instrucciones y entrada del usuario.</td></tr>
+<tr><td>@tool</td><td>agentes/herramientas.py:10-11 y 30-37</td><td>Expone funciones como herramientas del agente.</td></tr>
+<tr><td>create_agent</td><td>agentes/orquestador_langchain.py:89-93</td><td>Construye el agente orquestador.</td></tr>
+<tr><td>ToolMessage</td><td>agentes/orquestador_langchain.py:5 y 119-126</td><td>Procesa resultados de herramientas.</td></tr>
+<tr><td>MultiServerMCPClient</td><td>probar_langchain_mcp.py:6 y 17-25</td><td>Descubre herramientas MCP para LangChain.</td></tr></table>
+<p><b>Código representativo:</b></p>
+<div class="code">clasificador = modelo.with_structured_output(
+    ResultadoClasificacion,
+    method="json_schema"
+)
+respuesta = clasificador.invoke([
+    ("system", INSTRUCCION),
+    ("human", f"Solicitud del estudiante: {descripcion}")
+])</div>
+<div class="code">agente = create_agent(
+    model=modelo,
+    tools=herramientas,
+    system_prompt=INSTRUCCION_ORQUESTADOR
+)</div>
+
+<h1>2 LangGraph y HITL</h1>
+<p>El proyecto incluye langgraph en requirements.txt, pero no define StateGraph, START, END, interrupt() o Command de forma explícita. El grafo se genera indirectamente mediante create_agent().</p>
+<img src="informe_assets/diagrama_langgraph.svg"><p class="caption">Figura 1. Grafo lógico del flujo implementado.</p>
+<table><tr><th>Elemento</th><th>Evidencia en el código</th></tr>
+<tr><td>Agente orquestador</td><td>agentes/orquestador_langchain.py:89-93</td></tr>
+<tr><td>Clasificador y validador</td><td>agentes/orquestador_langchain.py:84-87</td></tr>
+<tr><td>Ejecución del agente</td><td>agentes/orquestador_langchain.py:113-116</td></tr>
+<tr><td>Decisión de revisión</td><td>agentes/orquestador_langchain.py:150-155</td></tr>
+<tr><td>Persistencia de contexto</td><td>servicios/chat_service.py:135-142</td></tr></table>
+<p><b>HITL identificado:</b></p>
+<p>1. Confirmación del estudiante: el sistema pasa al estado <i>confirmando</i> y espera una respuesta explícita antes de registrar la solicitud.</p>
+<div class="code">if contexto.get("estado_conversacional") == "confirmando" and pendiente:
+    if _es_confirmacion(entrada):
+        ...
+    else:
+        actualizar_contexto(..., estado_conversacional="capturando")</div>
+<p>2. Revisión humana: las solicitudes incompletas o de baja confianza se registran con estado <i>en_revision</i>. Esta revisión es simulada; no existe una tarea humana real ni una interrupción formal de LangGraph.</p>
+<div class="code">herramienta = (
+    "registrar_en_revision"
+    if pendiente["requiere_revision"]
+    else "registrar_ticket"
+)</div>
+<p><b>Comparación con el BPMN TO BE:</b></p>
+<table><tr><th>BPMN TO BE</th><th>Implementación</th><th>Compatibilidad</th></tr>
+<tr><td>Recibir solicitud</td><td>Streamlit y chat_service</td><td>Compatible</td></tr>
+<tr><td>Clasificar y validar</td><td>Dos herramientas LangChain</td><td>Compatible</td></tr>
+<tr><td>Solicitar confirmación</td><td>Estado confirmando</td><td>Compatible</td></tr>
+<tr><td>Registrar por MCP</td><td>registrar_ticket</td><td>Compatible</td></tr>
+<tr><td>Derivar a revisión</td><td>registrar_en_revision</td><td>Parcial</td></tr>
+<tr><td>Tarea humana y reanudación</td><td>No hay interrupt ni checkpoint LangGraph</td><td>No implementado</td></tr></table>
+
+<h1>3 Monitoreo en LangSmith</h1>
+<p>La inspección del proyecto mostró que LangSmith no está configurado actualmente. No se deben inventar trazas ni métricas de una ejecución que no fue registrada.</p>
+<img src="informe_assets/evidencia_langsmith.svg"><p class="caption">Figura 2. Captura de evidencia del estado actual de LangSmith en el proyecto.</p>
+<div class="code">LANGCHAIN_TRACING_V2=true
+LANGCHAIN_API_KEY=tu_clave_de_langsmith
+LANGCHAIN_PROJECT=asistente-academico-upao
+LANGCHAIN_ENDPOINT=https://api.smith.langchain.com</div>
+<p>Para mostrar el monitoreo solicitado, se deben definir esas variables, ejecutar probar_orquestador_langchain.py o frontend/app.py y revisar en LangSmith la traza del agente, las herramientas, duración, tokens, costo y estado de la ejecución.</p>
+
+<h1>4 Deep Agents generados</h1>
+<p>No se identificaron Deep Agents generados en el proyecto. No aparece la biblioteca deepagents ni una implementación con create_deep_agent. Los agentes existentes son agentes LangChain convencionales:</p>
+<table><tr><th>Agente</th><th>Archivo</th><th>Responsabilidad</th></tr>
+<tr><td>Agente Clasificador</td><td>agentes/clasificador.py</td><td>Identifica trámite, prioridad, confianza y justificación.</td></tr>
+<tr><td>Agente Validador</td><td>agentes/validador.py</td><td>Verifica datos mínimos y determina si requiere revisión.</td></tr>
+<tr><td>Agente Orquestador</td><td>agentes/orquestador_langchain.py</td><td>Coordina el clasificador y el validador mediante herramientas.</td></tr></table>
+
+<h1>5 Cuatro capas del ecosistema LangChain</h1>
+<table><tr><th>Capa</th><th>Aplicación en el proyecto</th></tr>
+<tr><td>1. Modelos</td><td>ChatOpenAI en agentes/modelo.py. Es la capa que interpreta instrucciones y genera respuestas.</td></tr>
+<tr><td>2. Prompts y mensajes</td><td>INSTRUCCION, INSTRUCCION_ORQUESTADOR y mensajes system/human. Definen el comportamiento y el contexto.</td></tr>
+<tr><td>3. LCEL y ejecución</td><td>invoke(), with_structured_output() y esquemas Pydantic. Conectan entradas con salidas estructuradas.</td></tr>
+<tr><td>4. Agentes y herramientas</td><td>create_agent(), @tool, ToolMessage y herramientas MCP. Permiten coordinar tareas y conectar el agente con acciones externas.</td></tr></table>
+<p>El proyecto complementa estas cuatro capas con MCP para comunicación con herramientas externas y SQLite para persistencia.</p>
+</body></html>

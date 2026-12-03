@@ -1,0 +1,12 @@
+﻿<svg xmlns='http://www.w3.org/2000/svg' width='1000' height='245' viewBox='0 0 1000 245'>
+<rect width='1000' height='245' fill='#F7F9FC'/>
+<rect width='1000' height='48' fill='#6B7280'/>
+<circle cx='22' cy='24' r='7' fill='#E85D5D'/><circle cx='45' cy='24' r='7' fill='#F4C542'/><circle cx='68' cy='24' r='7' fill='#5CCB76'/>
+<text x='90' y='31' font-family='Arial' font-size='18' font-weight='bold' fill='white'>LangSmith - estado del proyecto</text>
+<text x='34' y='70' font-family='Consolas,monospace' font-size='17' fill='#202020'>Proyecto: asistente-academico-upao</text>
+<text x='34' y='95' font-family='Consolas,monospace' font-size='17' fill='#202020'>LANGCHAIN_TRACING_V2: NO DEFINIDO</text>
+<text x='34' y='120' font-family='Consolas,monospace' font-size='17' fill='#202020'>LANGCHAIN_API_KEY: NO DEFINIDO</text>
+<text x='34' y='145' font-family='Consolas,monospace' font-size='17' fill='#202020'>LANGCHAIN_PROJECT: NO DEFINIDO</text>
+<text x='34' y='170' font-family='Consolas,monospace' font-size='17' fill='#202020'>Estado: sin trazas disponibles</text>
+<text x='34' y='195' font-family='Consolas,monospace' font-size='17' fill='#202020'>EjecuciÃ³n verificable: pendiente de configuraciÃ³n</text>
+</svg>

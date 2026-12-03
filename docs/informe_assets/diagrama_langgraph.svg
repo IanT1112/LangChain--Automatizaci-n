@@ -1,0 +1,19 @@
+﻿<svg xmlns='http://www.w3.org/2000/svg' width='1000' height='420' viewBox='0 0 1000 420'>
+<rect width='1000' height='420' fill='#F7F9FC'/>
+<rect width='1000' height='48' fill='#1F4E79'/>
+<circle cx='22' cy='24' r='7' fill='#E85D5D'/><circle cx='45' cy='24' r='7' fill='#F4C542'/><circle cx='68' cy='24' r='7' fill='#5CCB76'/>
+<text x='90' y='31' font-family='Arial' font-size='18' font-weight='bold' fill='white'>Diagrama del flujo lÃ³gico</text>
+<text x='34' y='70' font-family='Consolas,monospace' font-size='17' fill='#202020'>[Entrada estudiante]</text>
+<text x='34' y='95' font-family='Consolas,monospace' font-size='17' fill='#202020'>        |</text>
+<text x='34' y='120' font-family='Consolas,monospace' font-size='17' fill='#202020'>[Agente Orquestador]</text>
+<text x='34' y='145' font-family='Consolas,monospace' font-size='17' fill='#202020'>        |</text>
+<text x='34' y='170' font-family='Consolas,monospace' font-size='17' fill='#202020'>[Clasificador] --&gt; [Validador]</text>
+<text x='34' y='195' font-family='Consolas,monospace' font-size='17' fill='#202020'>        |              |</text>
+<text x='34' y='220' font-family='Consolas,monospace' font-size='17' fill='#202020'>        +-------&gt; [DecisiÃ³n: requiere revisiÃ³n?]</text>
+<text x='34' y='245' font-family='Consolas,monospace' font-size='17' fill='#202020'>                    /                 \</text>
+<text x='34' y='270' font-family='Consolas,monospace' font-size='17' fill='#202020'>           [ConfirmaciÃ³n HITL]        [en_revision]</text>
+<text x='34' y='295' font-family='Consolas,monospace' font-size='17' fill='#202020'>              /          \</text>
+<text x='34' y='320' font-family='Consolas,monospace' font-size='17' fill='#202020'> [registrar_ticket]   [registrar_en_revision]</text>
+<text x='34' y='345' font-family='Consolas,monospace' font-size='17' fill='#202020'>              \          /</text>
+<text x='34' y='370' font-family='Consolas,monospace' font-size='17' fill='#202020'>                [MCP + SQLite]</text>
+</svg>
