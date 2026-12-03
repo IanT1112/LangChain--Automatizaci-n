@@ -31,7 +31,8 @@ inventar requisitos oficiales o declarar aprobado un trámite.
    - reclamo_academico: curso o asignatura y evaluación afectada.
    - cambio_horario: curso y horario o sección deseada.
    - reserva_aula: fecha y finalidad.
-   - constancia_estudios / certificado_estudios: tipo de documento pedido.
+   - constancia_estudios / certificado_estudios: NINGÚN dato adicional. El
+     tipo de documento ya es el propio trámite; el motivo o destino es opcional.
 - Lista como faltante SOLO lo que realmente no aparece. No pidas documentos
   adjuntos, códigos de alumno ni datos que la regla no exige.
 - Revisión humana si: tipo "otro", confianza < 0.80, correo inválido o
@@ -60,7 +61,14 @@ Ejemplo 2 (falta un dato):
     "requisitos_faltantes": ["curso o asignatura", "evaluación afectada"],
     "requiere_revision": false, "motivo_revision": ""}
 
-Ejemplo 3 (difícil: datos repartidos en varios mensajes):
+Ejemplo 3 (documento: no se pide nada más):
+<solicitud>Quiero solicitar una constancia de estudios.</solicitud>
+-> {"requisitos_completos": true,
+    "requisitos_verificados": ["nombre completo", "correo institucional",
+      "documento: constancia de estudios"],
+    "requisitos_faltantes": [], "requiere_revision": false, "motivo_revision": ""}
+
+Ejemplo 4 (difícil: datos repartidos en varios mensajes):
 <solicitud>Quiero reclamar una nota
 Datos adicionales: Redes, la práctica 2</solicitud>
 -> {"requisitos_completos": true,

@@ -4,9 +4,9 @@ Valores calculados con los supuestos de `TCO_ROI_VAN.xlsx` (hoja *Supuestos*). E
 
 ## Costo por invocación (medido)
 
-- Trámite (orquestador + clasificador + validador): **US$ 0.00114**
+- Trámite (orquestador + clasificador + validador): **US$ 0.00118**
 - Consulta de estado (orquestador + consultor): **US$ 0.00052**
-- Costo anual del modelo para el tenant piloto: **US$ 6.84**
+- Costo anual del modelo para el tenant piloto: **US$ 6.81**
 
 ## TCO a tres años
 
@@ -17,7 +17,7 @@ Valores calculados con los supuestos de `TCO_ROI_VAN.xlsx` (hoja *Supuestos*). E
 | Operación continua | US$ 714 | US$ 714 | US$ 714 |
 | **Total** | **US$ 3,816** | **US$ 961** | **US$ 961** |
 
-TCO a tres años: **US$ 5,738**. La plataforma (modelo + hosting) es el 13% del total; el resto es trabajo de personas.
+TCO a tres años: **US$ 5,737**. La plataforma (modelo + hosting) es el 13% del total; el resto es trabajo de personas.
 
 ## Beneficio y retorno (tenant piloto, recuperación 50%)
 
@@ -41,7 +41,7 @@ TCO a tres años: **US$ 5,738**. La plataforma (modelo + hosting) es el 13% del 
 | 2 | US$ 5,417 | 31.4% | 8.3 meses | US$ 7,204 |
 | 3 | US$ 8,125 | 83.5% | 5.4 meses | US$ 13,065 |
 | 4 | US$ 10,833 | 128.9% | 4.0 meses | US$ 18,927 |
-| 5 | US$ 13,542 | 168.7% | 3.2 meses | US$ 24,788 |
+| 5 | US$ 13,542 | 168.7% | 3.2 meses | US$ 24,789 |
 
 ## Escenario AWS (propuesta, no desplegada)
 

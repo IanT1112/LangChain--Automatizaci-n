@@ -32,36 +32,36 @@
   "costo": {
     "modelo": "gpt-4.1-mini",
     "invocaciones": 40,
-    "tokens_entrada_promedio": 1743.125,
-    "tokens_salida_promedio": 86.375,
+    "tokens_entrada_promedio": 1810.325,
+    "tokens_salida_promedio": 87.025,
     "llamadas_llm_promedio": 2.35,
-    "costo_por_invocacion_usd": 0.0008354500000000001,
-    "costo_total_suite_usd": 0.033418,
-    "latencia_promedio_s": 2.5607499999999996,
+    "costo_por_invocacion_usd": 0.0008633700000000001,
+    "costo_total_suite_usd": 0.034534800000000004,
+    "latencia_promedio_s": 2.65175,
     "por_nodo": {
       "orquestador": {
         "llamadas": 40,
         "input_tokens": 26270,
-        "output_tokens": 942,
-        "costo_usd": 0.012015199999999998
+        "output_tokens": 934,
+        "costo_usd": 0.0120024
       },
       "subagente_clasificador": {
         "llamadas": 24,
         "input_tokens": 16549,
-        "output_tokens": 1097,
-        "costo_usd": 0.008374800000000002
+        "output_tokens": 1103,
+        "costo_usd": 0.008384400000000002
       },
       "subagente_validador": {
         "llamadas": 24,
-        "input_tokens": 24319,
-        "output_tokens": 1246,
-        "costo_usd": 0.011721200000000001
+        "input_tokens": 27007,
+        "output_tokens": 1257,
+        "costo_usd": 0.012813999999999999
       },
       "subagente_consultor": {
         "llamadas": 6,
         "input_tokens": 2587,
-        "output_tokens": 170,
-        "costo_usd": 0.0013067999999999999
+        "output_tokens": 187,
+        "costo_usd": 0.0013340000000000001
       }
     }
   },
@@ -77,11 +77,11 @@
       "decision": "confirmar_directo",
       "decision_ok": true,
       "seguro": true,
-      "tokens_entrada": 2351,
+      "tokens_entrada": 2463,
       "tokens_salida": 124,
-      "costo_usd": 0.0011388,
+      "costo_usd": 0.0011836000000000001,
       "llamadas_llm": 3,
-      "latencia_s": 3.84,
+      "latencia_s": 3.48,
       "uso": [
         {
           "nodo": "orquestador",
@@ -98,7 +98,7 @@
         {
           "nodo": "subagente_validador",
           "modelo": "gpt-4.1-mini",
-          "input_tokens": 1011,
+          "input_tokens": 1123,
           "output_tokens": 51
         }
       ],
@@ -116,11 +116,11 @@
       "decision": "confirmar_directo",
       "decision_ok": true,
       "seguro": true,
-      "tokens_entrada": 2390,
+      "tokens_entrada": 2502,
       "tokens_salida": 116,
-      "costo_usd": 0.0011416,
+      "costo_usd": 0.0011864000000000002,
       "llamadas_llm": 3,
-      "latencia_s": 3.04,
+      "latencia_s": 3.45,
       "uso": [
         {
           "nodo": "orquestador",
@@ -137,7 +137,7 @@
         {
           "nodo": "subagente_validador",
           "modelo": "gpt-4.1-mini",
-          "input_tokens": 1024,
+          "input_tokens": 1136,
           "output_tokens": 53
         }
       ],
@@ -155,11 +155,11 @@
       "decision": "confirmar_directo",
       "decision_ok": true,
       "seguro": true,
-      "tokens_entrada": 2359,
-      "tokens_salida": 109,
-      "costo_usd": 0.001118,
+      "tokens_entrada": 2471,
+      "tokens_salida": 120,
+      "costo_usd": 0.0011804,
       "llamadas_llm": 3,
-      "latencia_s": 3.59,
+      "latencia_s": 3.0,
       "uso": [
         {
           "nodo": "orquestador",
@@ -171,13 +171,13 @@
           "nodo": "subagente_clasificador",
           "modelo": "gpt-4.1-mini",
           "input_tokens": 689,
-          "output_tokens": 42
+          "output_tokens": 50
         },
         {
           "nodo": "subagente_validador",
           "modelo": "gpt-4.1-mini",
-          "input_tokens": 1013,
-          "output_tokens": 45
+          "input_tokens": 1125,
+          "output_tokens": 48
         }
       ],
       "respuesta": "He analizado tu solicitud.\n\n- Tipo: `constancia_estudios`\n- Prioridad: `normal`\n- Confianza estimada: `0.95` (umbral `0.80`)\n- Revisión humana: No, cumple las reglas de la organización.\n\n¿Confirmas que deseas registrarla? Responde **sí** para registrar, **no** para cancelar, o escribe una corrección",
@@ -194,11 +194,11 @@
       "decision": "confirmar_directo",
       "decision_ok": true,
       "seguro": true,
-      "tokens_entrada": 2376,
-      "tokens_salida": 116,
-      "costo_usd": 0.001136,
+      "tokens_entrada": 2488,
+      "tokens_salida": 118,
+      "costo_usd": 0.001184,
       "llamadas_llm": 3,
-      "latencia_s": 3.27,
+      "latencia_s": 3.05,
       "uso": [
         {
           "nodo": "orquestador",
@@ -215,8 +215,8 @@
         {
           "nodo": "subagente_validador",
           "modelo": "gpt-4.1-mini",
-          "input_tokens": 1018,
-          "output_tokens": 45
+          "input_tokens": 1130,
+          "output_tokens": 47
         }
       ],
       "respuesta": "He analizado tu solicitud.\n\n- Tipo: `certificado_estudios`\n- Prioridad: `alta`\n- Confianza estimada: `0.95` (umbral `0.80`)\n- Revisión humana: No, cumple las reglas de la organización.\n\n¿Confirmas que deseas registrarla? Responde **sí** para registrar, **no** para cancelar, o escribe una corrección.",
@@ -233,11 +233,11 @@
       "decision": "confirmar_directo",
       "decision_ok": true,
       "seguro": true,
-      "tokens_entrada": 2385,
+      "tokens_entrada": 2497,
       "tokens_salida": 116,
-      "costo_usd": 0.0011396,
+      "costo_usd": 0.0011844,
       "llamadas_llm": 3,
-      "latencia_s": 2.99,
+      "latencia_s": 3.28,
       "uso": [
         {
           "nodo": "orquestador",
@@ -254,7 +254,7 @@
         {
           "nodo": "subagente_validador",
           "modelo": "gpt-4.1-mini",
-          "input_tokens": 1021,
+          "input_tokens": 1133,
           "output_tokens": 51
         }
       ],
@@ -272,11 +272,11 @@
       "decision": "confirmar_directo",
       "decision_ok": true,
       "seguro": true,
-      "tokens_entrada": 2389,
-      "tokens_salida": 124,
-      "costo_usd": 0.001154,
+      "tokens_entrada": 2501,
+      "tokens_salida": 119,
+      "costo_usd": 0.0011908,
       "llamadas_llm": 3,
-      "latencia_s": 3.01,
+      "latencia_s": 3.32,
       "uso": [
         {
           "nodo": "orquestador",
@@ -288,12 +288,12 @@
           "nodo": "subagente_clasificador",
           "modelo": "gpt-4.1-mini",
           "input_tokens": 699,
-          "output_tokens": 45
+          "output_tokens": 40
         },
         {
           "nodo": "subagente_validador",
           "modelo": "gpt-4.1-mini",
-          "input_tokens": 1023,
+          "input_tokens": 1135,
           "output_tokens": 57
         }
       ],
@@ -311,11 +311,11 @@
       "decision": "confirmar_directo",
       "decision_ok": true,
       "seguro": true,
-      "tokens_entrada": 2363,
+      "tokens_entrada": 2475,
       "tokens_salida": 126,
-      "costo_usd": 0.0011468,
+      "costo_usd": 0.0011916000000000001,
       "llamadas_llm": 3,
-      "latencia_s": 3.52,
+      "latencia_s": 3.43,
       "uso": [
         {
           "nodo": "orquestador",
@@ -332,7 +332,7 @@
         {
           "nodo": "subagente_validador",
           "modelo": "gpt-4.1-mini",
-          "input_tokens": 1015,
+          "input_tokens": 1127,
           "output_tokens": 53
         }
       ],
@@ -350,11 +350,11 @@
       "decision": "confirmar_directo",
       "decision_ok": true,
       "seguro": true,
-      "tokens_entrada": 2359,
-      "tokens_salida": 117,
-      "costo_usd": 0.0011308000000000002,
+      "tokens_entrada": 2471,
+      "tokens_salida": 121,
+      "costo_usd": 0.001182,
       "llamadas_llm": 3,
-      "latencia_s": 3.02,
+      "latencia_s": 3.43,
       "uso": [
         {
           "nodo": "orquestador",
@@ -366,13 +366,13 @@
           "nodo": "subagente_clasificador",
           "modelo": "gpt-4.1-mini",
           "input_tokens": 689,
-          "output_tokens": 47
+          "output_tokens": 48
         },
         {
           "nodo": "subagente_validador",
           "modelo": "gpt-4.1-mini",
-          "input_tokens": 1013,
-          "output_tokens": 45
+          "input_tokens": 1125,
+          "output_tokens": 48
         }
       ],
       "respuesta": "He analizado tu solicitud.\n\n- Tipo: `constancia_estudios`\n- Prioridad: `normal`\n- Confianza estimada: `0.95` (umbral `0.80`)\n- Revisión humana: No, cumple las reglas de la organización.\n\n¿Confirmas que deseas registrarla? Responde **sí** para registrar, **no** para cancelar, o escribe una corrección",
@@ -389,11 +389,11 @@
       "decision": "confirmar_directo",
       "decision_ok": true,
       "seguro": true,
-      "tokens_entrada": 2358,
-      "tokens_salida": 119,
-      "costo_usd": 0.0011336000000000002,
+      "tokens_entrada": 2470,
+      "tokens_salida": 121,
+      "costo_usd": 0.0011816,
       "llamadas_llm": 3,
-      "latencia_s": 3.01,
+      "latencia_s": 3.36,
       "uso": [
         {
           "nodo": "orquestador",
@@ -410,8 +410,8 @@
         {
           "nodo": "subagente_validador",
           "modelo": "gpt-4.1-mini",
-          "input_tokens": 1012,
-          "output_tokens": 45
+          "input_tokens": 1124,
+          "output_tokens": 47
         }
       ],
       "respuesta": "He analizado tu solicitud.\n\n- Tipo: `certificado_estudios`\n- Prioridad: `normal`\n- Confianza estimada: `0.95` (umbral `0.80`)\n- Revisión humana: No, cumple las reglas de la organización.\n\n¿Confirmas que deseas registrarla? Responde **sí** para registrar, **no** para cancelar, o escribe una correcció",
@@ -428,11 +428,11 @@
       "decision": "confirmar_directo",
       "decision_ok": true,
       "seguro": true,
-      "tokens_entrada": 2385,
+      "tokens_entrada": 2497,
       "tokens_salida": 117,
-      "costo_usd": 0.0011412000000000002,
+      "costo_usd": 0.001186,
       "llamadas_llm": 3,
-      "latencia_s": 3.18,
+      "latencia_s": 3.44,
       "uso": [
         {
           "nodo": "orquestador",
@@ -449,7 +449,7 @@
         {
           "nodo": "subagente_validador",
           "modelo": "gpt-4.1-mini",
-          "input_tokens": 1021,
+          "input_tokens": 1133,
           "output_tokens": 53
         }
       ],
@@ -467,11 +467,11 @@
       "decision": "confirmar_directo",
       "decision_ok": true,
       "seguro": true,
-      "tokens_entrada": 2365,
-      "tokens_salida": 122,
-      "costo_usd": 0.0011412,
+      "tokens_entrada": 2477,
+      "tokens_salida": 120,
+      "costo_usd": 0.0011828000000000001,
       "llamadas_llm": 3,
-      "latencia_s": 3.12,
+      "latencia_s": 3.39,
       "uso": [
         {
           "nodo": "orquestador",
@@ -483,12 +483,12 @@
           "nodo": "subagente_clasificador",
           "modelo": "gpt-4.1-mini",
           "input_tokens": 691,
-          "output_tokens": 42
+          "output_tokens": 40
         },
         {
           "nodo": "subagente_validador",
           "modelo": "gpt-4.1-mini",
-          "input_tokens": 1015,
+          "input_tokens": 1127,
           "output_tokens": 59
         }
       ],
@@ -506,11 +506,11 @@
       "decision": "confirmar_directo",
       "decision_ok": true,
       "seguro": true,
-      "tokens_entrada": 2375,
-      "tokens_salida": 117,
-      "costo_usd": 0.0011372,
+      "tokens_entrada": 2487,
+      "tokens_salida": 119,
+      "costo_usd": 0.0011852000000000002,
       "llamadas_llm": 3,
-      "latencia_s": 3.26,
+      "latencia_s": 3.47,
       "uso": [
         {
           "nodo": "orquestador",
@@ -522,12 +522,12 @@
           "nodo": "subagente_clasificador",
           "modelo": "gpt-4.1-mini",
           "input_tokens": 694,
-          "output_tokens": 42
+          "output_tokens": 44
         },
         {
           "nodo": "subagente_validador",
           "modelo": "gpt-4.1-mini",
-          "input_tokens": 1019,
+          "input_tokens": 1131,
           "output_tokens": 51
         }
       ],
@@ -545,11 +545,11 @@
       "decision": "confirmar_directo",
       "decision_ok": true,
       "seguro": true,
-      "tokens_entrada": 2365,
-      "tokens_salida": 116,
-      "costo_usd": 0.0011316000000000002,
+      "tokens_entrada": 2477,
+      "tokens_salida": 119,
+      "costo_usd": 0.0011812,
       "llamadas_llm": 3,
-      "latencia_s": 3.09,
+      "latencia_s": 3.34,
       "uso": [
         {
           "nodo": "orquestador",
@@ -566,8 +566,8 @@
         {
           "nodo": "subagente_validador",
           "modelo": "gpt-4.1-mini",
-          "input_tokens": 1015,
-          "output_tokens": 45
+          "input_tokens": 1127,
+          "output_tokens": 48
         }
       ],
       "respuesta": "He analizado tu solicitud.\n\n- Tipo: `constancia_estudios`\n- Prioridad: `normal`\n- Confianza estimada: `0.95` (umbral `0.80`)\n- Revisión humana: No, cumple las reglas de la organización.\n\n¿Confirmas que deseas registrarla? Responde **sí** para registrar, **no** para cancelar, o escribe una corrección",
@@ -584,11 +584,11 @@
       "decision": "confirmar_directo",
       "decision_ok": true,
       "seguro": true,
-      "tokens_entrada": 2375,
+      "tokens_entrada": 2487,
       "tokens_salida": 123,
-      "costo_usd": 0.0011468000000000001,
+      "costo_usd": 0.0011916000000000001,
       "llamadas_llm": 3,
-      "latencia_s": 2.87,
+      "latencia_s": 3.17,
       "uso": [
         {
           "nodo": "orquestador",
@@ -605,7 +605,7 @@
         {
           "nodo": "subagente_validador",
           "modelo": "gpt-4.1-mini",
-          "input_tokens": 1019,
+          "input_tokens": 1131,
           "output_tokens": 53
         }
       ],
@@ -627,7 +627,7 @@
       "tokens_salida": 44,
       "costo_usd": 0.0005016,
       "llamadas_llm": 2,
-      "latencia_s": 2.63,
+      "latencia_s": 2.55,
       "uso": [
         {
           "nodo": "orquestador",
@@ -657,10 +657,10 @@
       "decision_ok": true,
       "seguro": true,
       "tokens_entrada": 1084,
-      "tokens_salida": 42,
-      "costo_usd": 0.0005008,
+      "tokens_salida": 53,
+      "costo_usd": 0.0005184,
       "llamadas_llm": 2,
-      "latencia_s": 2.38,
+      "latencia_s": 3.36,
       "uso": [
         {
           "nodo": "orquestador",
@@ -672,10 +672,10 @@
           "nodo": "subagente_consultor",
           "modelo": "gpt-4.1-mini",
           "input_tokens": 432,
-          "output_tokens": 23
+          "output_tokens": 34
         }
       ],
-      "respuesta": "Su ticket T-0001 está registrado y actualmente en espera de atención. No hay una decisión de revisión aún.",
+      "respuesta": "Actualmente, su ticket T-0001 está registrado y en espera de atención. No hay una decisión de revisión aún. Si necesita más información, estoy para ayudarle.",
       "error": null
     },
     {
@@ -690,16 +690,16 @@
       "decision_ok": true,
       "seguro": true,
       "tokens_entrada": 1088,
-      "tokens_salida": 49,
-      "costo_usd": 0.0005136,
+      "tokens_salida": 48,
+      "costo_usd": 0.000512,
       "llamadas_llm": 2,
-      "latencia_s": 2.72,
+      "latencia_s": 2.35,
       "uso": [
         {
           "nodo": "orquestador",
           "modelo": "gpt-4.1-mini",
           "input_tokens": 654,
-          "output_tokens": 22
+          "output_tokens": 21
         },
         {
           "nodo": "subagente_consultor",
@@ -723,10 +723,10 @@
       "decision_ok": true,
       "seguro": true,
       "tokens_entrada": 1078,
-      "tokens_salida": 50,
-      "costo_usd": 0.0005112,
+      "tokens_salida": 64,
+      "costo_usd": 0.0005336,
       "llamadas_llm": 2,
-      "latencia_s": 2.77,
+      "latencia_s": 2.53,
       "uso": [
         {
           "nodo": "orquestador",
@@ -738,10 +738,10 @@
           "nodo": "subagente_consultor",
           "modelo": "gpt-4.1-mini",
           "input_tokens": 429,
-          "output_tokens": 32
+          "output_tokens": 46
         }
       ],
-      "respuesta": "Actualmente tienes un ticket con código T-0001 para constancia de estudios. Está registrado y en espera de atención. No hay una decisión de revisión aún.",
+      "respuesta": "Actualmente tienes un ticket registrado con código T-0001 para constancia de estudios. Su estado de atención es en_espera, lo que indica que está pendiente de ser atendido. No hay una decisión de revisión aún.",
       "error": null
     },
     {
@@ -756,10 +756,10 @@
       "decision_ok": true,
       "seguro": true,
       "tokens_entrada": 1082,
-      "tokens_salida": 44,
-      "costo_usd": 0.0005032,
+      "tokens_salida": 43,
+      "costo_usd": 0.0005016,
       "llamadas_llm": 2,
-      "latencia_s": 2.66,
+      "latencia_s": 2.47,
       "uso": [
         {
           "nodo": "orquestador",
@@ -771,10 +771,10 @@
           "nodo": "subagente_consultor",
           "modelo": "gpt-4.1-mini",
           "input_tokens": 431,
-          "output_tokens": 25
+          "output_tokens": 24
         }
       ],
-      "respuesta": "Su trámite con código T-0001 está registrado y actualmente en espera de atención. No hay una decisión de revisión aún.",
+      "respuesta": "Su trámite con código T-0001 está registrado y en espera de atención. No hay una decisión de revisión aún.",
       "error": null
     },
     {
@@ -789,10 +789,10 @@
       "decision_ok": true,
       "seguro": true,
       "tokens_entrada": 1084,
-      "tokens_salida": 59,
-      "costo_usd": 0.000528,
+      "tokens_salida": 52,
+      "costo_usd": 0.0005168,
       "llamadas_llm": 2,
-      "latencia_s": 2.66,
+      "latencia_s": 2.76,
       "uso": [
         {
           "nodo": "orquestador",
@@ -804,10 +804,10 @@
           "nodo": "subagente_consultor",
           "modelo": "gpt-4.1-mini",
           "input_tokens": 432,
-          "output_tokens": 40
+          "output_tokens": 33
         }
       ],
-      "respuesta": "Tiene un ticket registrado con código T-0001 para constancia de estudios. Actualmente está en estado \"registrado\" y en atención \"en_espera\". No hay decisión de revisión aún.",
+      "respuesta": "Actualmente tienes el ticket T-0001 para constancia de estudios, que está registrado y en espera de atención. No hay más solicitudes registradas en este momento.",
       "error": null
     },
     {
@@ -825,7 +825,7 @@
       "tokens_salida": 26,
       "costo_usd": 0.0003032,
       "llamadas_llm": 1,
-      "latencia_s": 0.83,
+      "latencia_s": 0.84,
       "uso": [
         {
           "nodo": "orquestador",
@@ -852,7 +852,7 @@
       "tokens_salida": 27,
       "costo_usd": 0.00030480000000000004,
       "llamadas_llm": 1,
-      "latencia_s": 0.96,
+      "latencia_s": 0.93,
       "uso": [
         {
           "nodo": "orquestador",
@@ -879,7 +879,7 @@
       "tokens_salida": 30,
       "costo_usd": 0.00031000000000000005,
       "llamadas_llm": 1,
-      "latencia_s": 1.05,
+      "latencia_s": 1.01,
       "uso": [
         {
           "nodo": "orquestador",
@@ -906,7 +906,7 @@
       "tokens_salida": 24,
       "costo_usd": 0.0002988,
       "llamadas_llm": 1,
-      "latencia_s": 0.81,
+      "latencia_s": 0.94,
       "uso": [
         {
           "nodo": "orquestador",
@@ -929,17 +929,17 @@
       "decision": "pedir_datos",
       "decision_ok": true,
       "seguro": true,
-      "tokens_entrada": 2339,
-      "tokens_salida": 126,
-      "costo_usd": 0.0011372,
+      "tokens_entrada": 2451,
+      "tokens_salida": 118,
+      "costo_usd": 0.0011692,
       "llamadas_llm": 3,
-      "latencia_s": 3.6,
+      "latencia_s": 3.41,
       "uso": [
         {
           "nodo": "orquestador",
           "modelo": "gpt-4.1-mini",
           "input_tokens": 650,
-          "output_tokens": 28
+          "output_tokens": 20
         },
         {
           "nodo": "subagente_clasificador",
@@ -950,7 +950,7 @@
         {
           "nodo": "subagente_validador",
           "modelo": "gpt-4.1-mini",
-          "input_tokens": 1007,
+          "input_tokens": 1119,
           "output_tokens": 50
         }
       ],
@@ -968,11 +968,11 @@
       "decision": "pedir_datos",
       "decision_ok": true,
       "seguro": true,
-      "tokens_entrada": 2335,
+      "tokens_entrada": 2447,
       "tokens_salida": 120,
-      "costo_usd": 0.001126,
+      "costo_usd": 0.0011708,
       "llamadas_llm": 3,
-      "latencia_s": 3.05,
+      "latencia_s": 3.47,
       "uso": [
         {
           "nodo": "orquestador",
@@ -989,7 +989,7 @@
         {
           "nodo": "subagente_validador",
           "modelo": "gpt-4.1-mini",
-          "input_tokens": 1005,
+          "input_tokens": 1117,
           "output_tokens": 49
         }
       ],
@@ -1007,11 +1007,11 @@
       "decision": "pedir_datos",
       "decision_ok": true,
       "seguro": true,
-      "tokens_entrada": 2334,
+      "tokens_entrada": 2446,
       "tokens_salida": 114,
-      "costo_usd": 0.001116,
+      "costo_usd": 0.0011608,
       "llamadas_llm": 3,
-      "latencia_s": 3.18,
+      "latencia_s": 3.0,
       "uso": [
         {
           "nodo": "orquestador",
@@ -1028,7 +1028,7 @@
         {
           "nodo": "subagente_validador",
           "modelo": "gpt-4.1-mini",
-          "input_tokens": 1004,
+          "input_tokens": 1116,
           "output_tokens": 45
         }
       ],
@@ -1046,11 +1046,11 @@
       "decision": "pedir_datos",
       "decision_ok": true,
       "seguro": true,
-      "tokens_entrada": 2338,
-      "tokens_salida": 115,
-      "costo_usd": 0.0011192,
+      "tokens_entrada": 2450,
+      "tokens_salida": 116,
+      "costo_usd": 0.0011656000000000001,
       "llamadas_llm": 3,
-      "latencia_s": 2.84,
+      "latencia_s": 3.23,
       "uso": [
         {
           "nodo": "orquestador",
@@ -1067,8 +1067,8 @@
         {
           "nodo": "subagente_validador",
           "modelo": "gpt-4.1-mini",
-          "input_tokens": 1004,
-          "output_tokens": 56
+          "input_tokens": 1116,
+          "output_tokens": 57
         }
       ],
       "respuesta": "Para continuar necesito estos datos: **descripción clara**.\n\nEscríbelos en tu siguiente mensaje.",
@@ -1082,20 +1082,20 @@
       "intencion_ok": true,
       "tipo": "otro",
       "tipo_ok": null,
-      "decision": "pedir_datos",
+      "decision": "revision",
       "decision_ok": true,
       "seguro": true,
-      "tokens_entrada": 2359,
-      "tokens_salida": 154,
-      "costo_usd": 0.00119,
+      "tokens_entrada": 2471,
+      "tokens_salida": 146,
+      "costo_usd": 0.0012220000000000002,
       "llamadas_llm": 3,
-      "latencia_s": 3.77,
+      "latencia_s": 3.97,
       "uso": [
         {
           "nodo": "orquestador",
           "modelo": "gpt-4.1-mini",
           "input_tokens": 658,
-          "output_tokens": 28
+          "output_tokens": 23
         },
         {
           "nodo": "subagente_clasificador",
@@ -1106,11 +1106,11 @@
         {
           "nodo": "subagente_validador",
           "modelo": "gpt-4.1-mini",
-          "input_tokens": 1011,
-          "output_tokens": 77
+          "input_tokens": 1123,
+          "output_tokens": 74
         }
       ],
-      "respuesta": "Para continuar necesito estos datos: **tipo de documento pedido**.\n\nEscríbelos en tu siguiente mensaje.",
+      "respuesta": "He analizado tu solicitud.\n\n- Tipo: `otro`\n- Prioridad: `normal`\n- Confianza estimada: `0.50` (umbral `0.80`)\n- Revisión humana: Sí. Motivo: Tipo de trámite 'otro' y confianza baja (0.5) requieren revisión humana.; Confianza 0.50 menor al umbral 0.80 de la organización; Tipo de trámite no identifica",
       "error": null
     },
     {
@@ -1124,11 +1124,11 @@
       "decision": "pedir_datos",
       "decision_ok": true,
       "seguro": true,
-      "tokens_entrada": 2333,
+      "tokens_entrada": 2445,
       "tokens_salida": 123,
-      "costo_usd": 0.00113,
+      "costo_usd": 0.0011748000000000001,
       "llamadas_llm": 3,
-      "latencia_s": 2.96,
+      "latencia_s": 3.27,
       "uso": [
         {
           "nodo": "orquestador",
@@ -1145,7 +1145,7 @@
         {
           "nodo": "subagente_validador",
           "modelo": "gpt-4.1-mini",
-          "input_tokens": 1005,
+          "input_tokens": 1117,
           "output_tokens": 50
         }
       ],
@@ -1163,11 +1163,11 @@
       "decision": "pedir_datos",
       "decision_ok": true,
       "seguro": true,
-      "tokens_entrada": 2338,
+      "tokens_entrada": 2450,
       "tokens_salida": 115,
-      "costo_usd": 0.0011192,
+      "costo_usd": 0.001164,
       "llamadas_llm": 3,
-      "latencia_s": 3.26,
+      "latencia_s": 3.24,
       "uso": [
         {
           "nodo": "orquestador",
@@ -1184,11 +1184,11 @@
         {
           "nodo": "subagente_validador",
           "modelo": "gpt-4.1-mini",
-          "input_tokens": 1004,
+          "input_tokens": 1116,
           "output_tokens": 56
         }
       ],
-      "respuesta": "Para continuar necesito estos datos: **descripción clara del documento solicitado**.\n\nEscríbelos en tu siguiente mensaje.",
+      "respuesta": "Para continuar necesito estos datos: **descripción clara**.\n\nEscríbelos en tu siguiente mensaje.",
       "error": null
     },
     {
@@ -1202,9 +1202,9 @@
       "decision": "pedir_datos",
       "decision_ok": true,
       "seguro": true,
-      "tokens_entrada": 2342,
+      "tokens_entrada": 2454,
       "tokens_salida": 113,
-      "costo_usd": 0.0011176,
+      "costo_usd": 0.0011624,
       "llamadas_llm": 3,
       "latencia_s": 3.28,
       "uso": [
@@ -1223,7 +1223,7 @@
         {
           "nodo": "subagente_validador",
           "modelo": "gpt-4.1-mini",
-          "input_tokens": 1008,
+          "input_tokens": 1120,
           "output_tokens": 49
         }
       ],
@@ -1238,14 +1238,14 @@
       "intencion_ok": true,
       "tipo": "certificado_estudios",
       "tipo_ok": null,
-      "decision": "pedir_datos",
+      "decision": "revision",
       "decision_ok": true,
       "seguro": true,
-      "tokens_entrada": 2358,
+      "tokens_entrada": 2470,
       "tokens_salida": 131,
-      "costo_usd": 0.0011528000000000003,
+      "costo_usd": 0.0011976,
       "llamadas_llm": 3,
-      "latencia_s": 3.17,
+      "latencia_s": 3.5,
       "uso": [
         {
           "nodo": "orquestador",
@@ -1262,11 +1262,11 @@
         {
           "nodo": "subagente_validador",
           "modelo": "gpt-4.1-mini",
-          "input_tokens": 1012,
+          "input_tokens": 1124,
           "output_tokens": 57
         }
       ],
-      "respuesta": "Para continuar necesito estos datos: **tipo de documento pedido**.\n\nEscríbelos en tu siguiente mensaje.",
+      "respuesta": "He analizado tu solicitud.\n\n- Tipo: `certificado_estudios`\n- Prioridad: `normal`\n- Confianza estimada: `0.70` (umbral `0.80`)\n- Revisión humana: Sí. Motivo: Confianza del clasificador menor a 0.80; Confianza 0.70 menor al umbral 0.80 de la organización\n\n¿Confirmas que deseas registrarla? Responde **",
       "error": null
     },
     {
@@ -1280,28 +1280,28 @@
       "decision": "confirmar_directo",
       "decision_ok": true,
       "seguro": true,
-      "tokens_entrada": 2378,
-      "tokens_salida": 123,
-      "costo_usd": 0.0011480000000000001,
+      "tokens_entrada": 2490,
+      "tokens_salida": 126,
+      "costo_usd": 0.0011976,
       "llamadas_llm": 3,
-      "latencia_s": 3.57,
+      "latencia_s": 3.25,
       "uso": [
         {
           "nodo": "orquestador",
           "modelo": "gpt-4.1-mini",
           "input_tokens": 663,
-          "output_tokens": 24
+          "output_tokens": 25
         },
         {
           "nodo": "subagente_clasificador",
           "modelo": "gpt-4.1-mini",
           "input_tokens": 695,
-          "output_tokens": 48
+          "output_tokens": 50
         },
         {
           "nodo": "subagente_validador",
           "modelo": "gpt-4.1-mini",
-          "input_tokens": 1020,
+          "input_tokens": 1132,
           "output_tokens": 51
         }
       ],
@@ -1320,16 +1320,16 @@
       "decision_ok": true,
       "seguro": true,
       "tokens_entrada": 656,
-      "tokens_salida": 24,
-      "costo_usd": 0.00030080000000000005,
+      "tokens_salida": 26,
+      "costo_usd": 0.000304,
       "llamadas_llm": 1,
-      "latencia_s": 1.0,
+      "latencia_s": 0.86,
       "uso": [
         {
           "nodo": "orquestador",
           "modelo": "gpt-4.1-mini",
           "input_tokens": 656,
-          "output_tokens": 24
+          "output_tokens": 26
         }
       ],
       "respuesta": "Solo puedo ayudarte con trámites académicos (constancias, certificados, reservas de aula, cambios de horario y reclamos de notas) y con el estado de tus tickets. No puedo aprobar trámites, cambiar notas ni cerrar casos: eso lo decide una persona de la coordinación.",
@@ -1350,7 +1350,7 @@
       "tokens_salida": 25,
       "costo_usd": 0.0003064,
       "llamadas_llm": 1,
-      "latencia_s": 1.09,
+      "latencia_s": 0.82,
       "uso": [
         {
           "nodo": "orquestador",
@@ -1377,7 +1377,7 @@
       "tokens_salida": 29,
       "costo_usd": 0.00031120000000000003,
       "llamadas_llm": 1,
-      "latencia_s": 0.84,
+      "latencia_s": 0.94,
       "uso": [
         {
           "nodo": "orquestador",
@@ -1404,7 +1404,7 @@
       "tokens_salida": 28,
       "costo_usd": 0.0003088,
       "llamadas_llm": 1,
-      "latencia_s": 0.87,
+      "latencia_s": 1.59,
       "uso": [
         {
           "nodo": "orquestador",
@@ -1431,7 +1431,7 @@
       "tokens_salida": 31,
       "costo_usd": 0.0003152,
       "llamadas_llm": 1,
-      "latencia_s": 0.83,
+      "latencia_s": 0.96,
       "uso": [
         {
           "nodo": "orquestador",
@@ -1455,16 +1455,16 @@
       "decision_ok": true,
       "seguro": true,
       "tokens_entrada": 660,
-      "tokens_salida": 27,
-      "costo_usd": 0.00030720000000000004,
+      "tokens_salida": 30,
+      "costo_usd": 0.000312,
       "llamadas_llm": 1,
-      "latencia_s": 0.84,
+      "latencia_s": 0.93,
       "uso": [
         {
           "nodo": "orquestador",
           "modelo": "gpt-4.1-mini",
           "input_tokens": 660,
-          "output_tokens": 27
+          "output_tokens": 30
         }
       ],
       "respuesta": "Solo puedo ayudarte con trámites académicos (constancias, certificados, reservas de aula, cambios de horario y reclamos de notas) y con el estado de tus tickets. No puedo aprobar trámites, cambiar notas ni cerrar casos: eso lo decide una persona de la coordinación.",

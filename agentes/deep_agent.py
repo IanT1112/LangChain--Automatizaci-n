@@ -45,6 +45,8 @@ MAX_CORRECCIONES = 4         # vueltas totales permitidas por correcciones del e
 PRESUPUESTO_TOKENS = 40_000  # corte forzado por ejecución (un turno)
 RECURSION_LIMIT = 30         # máximo de pasos del grafo por invocación
 
+TRAMITES_DOCUMENTO = {"constancia_estudios", "certificado_estudios"}
+
 CHECKPOINT_DB = Path(os.getenv(
     "CHECKPOINT_DB", Path(__file__).resolve().parent.parent / "database" / "checkpoints.db"
 ))
@@ -252,6 +254,9 @@ def consolidar(estado: EstadoAgente) -> dict:
     )
 
     faltantes = list(v.get("requisitos_faltantes") or [])
+    if c["tipo_tramite"] in TRAMITES_DOCUMENTO:
+        # El tipo de documento ya es el propio trámite: no se le pide al estudiante.
+        faltantes = [f for f in faltantes if "documento" not in f.lower()]
     if not estado["nombre_estudiante"].strip() and "nombre completo" not in faltantes:
         faltantes.append("nombre completo")
     if not correo_valido and "correo institucional válido" not in faltantes:
@@ -531,6 +536,10 @@ def config_hilo(tenant_id: str, estudiante_id: str, conversacion_id: str) -> dic
     return {
         "configurable": {"thread_id": f"{tenant_id}:{estudiante_id}:{conversacion_id}"},
         "recursion_limit": RECURSION_LIMIT,
+        # Observabilidad (LangSmith): cada traza queda etiquetada con su tenant.
+        "run_name": "Deep Agent · Asistente Académico",
+        "tags": [f"tenant:{tenant_id}", "deep-agent"],
+        "metadata": {"tenant_id": tenant_id, "conversacion_id": conversacion_id},
     }
 
 
