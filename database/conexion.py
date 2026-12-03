@@ -1,8 +1,27 @@
+"""Persistencia de tickets con aislamiento por organización (tenant).
+
+Iteración 2: toda tabla de negocio tiene ``tenant_id`` y toda consulta
+filtra por él. El tenant lo resuelve la sesión, nunca el LLM.
+"""
+import os
 import sqlite3
 from pathlib import Path
 from datetime import datetime, timezone
 
-DB_PATH = Path(__file__).resolve().parent / "solicitudes.db"
+DB_PATH = Path(os.getenv("DB_PATH", Path(__file__).resolve().parent / "solicitudes.db"))
+
+# Tenant piloto: los datos anteriores a la Iteración 2 se migran a él.
+TENANT_DEFECTO = "upao-isia"
+
+TENANTS_INICIALES = [
+    # (id, nombre, dominio de correo, umbral de confianza)
+    ("upao-isia", "UPAO · Escuela de Ingeniería de Sistemas e IA", "upao.edu.pe", 0.80),
+    ("upao-civil", "UPAO · Escuela de Ingeniería Civil", "upao.edu.pe", 0.85),
+]
+
+
+def ahora() -> str:
+    return datetime.now(timezone.utc).isoformat()
 
 
 def conectar():
@@ -11,8 +30,51 @@ def conectar():
     return conexion
 
 
+def _columnas(conexion, tabla: str) -> set[str]:
+    return {fila[1] for fila in conexion.execute(f"PRAGMA table_info({tabla})").fetchall()}
+
+
+def _migrar(conexion, tabla: str, migraciones: dict[str, str]):
+    """Agrega columnas faltantes sin borrar datos (migración idempotente)."""
+    existentes = _columnas(conexion, tabla)
+    for nombre, definicion in migraciones.items():
+        if nombre not in existentes:
+            conexion.execute(f"ALTER TABLE {tabla} ADD COLUMN {nombre} {definicion}")
+
+
+def _codigo(fila: dict) -> dict:
+    fila["codigo_ticket"] = f"T-{fila['id']:04d}"
+    return fila
+
+
+# ==========================================
+# ESQUEMA Y MIGRACIONES
+# ==========================================
+
 def inicializar_db():
     with conectar() as conexion:
+        # ---------- Tenants ----------
+        conexion.execute("""
+            CREATE TABLE IF NOT EXISTS tenants (
+                id TEXT PRIMARY KEY,
+                nombre TEXT NOT NULL,
+                dominio_correo TEXT NOT NULL,
+                umbral_confianza REAL NOT NULL DEFAULT 0.80,
+                activo INTEGER NOT NULL DEFAULT 1,
+                fecha_creacion TEXT NOT NULL
+            )
+        """)
+        for tenant_id, nombre, dominio, umbral in TENANTS_INICIALES:
+            conexion.execute(
+                """
+                INSERT OR IGNORE INTO tenants
+                    (id, nombre, dominio_correo, umbral_confianza, fecha_creacion)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (tenant_id, nombre, dominio, umbral, ahora())
+            )
+
+        # ---------- Solicitudes (tickets) ----------
         conexion.execute("""
             CREATE TABLE IF NOT EXISTS solicitudes (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -31,16 +93,7 @@ def inicializar_db():
                 fecha_registro TEXT NOT NULL
             )
         """)
-
-        # Migraciones compatibles con la base existente del prototipo.
-        columnas = {
-            fila[1]
-            for fila in conexion.execute(
-                "PRAGMA table_info(solicitudes)"
-            ).fetchall()
-        }
-
-        migraciones = {
+        _migrar(conexion, "solicitudes", {
             "estudiante_id": "TEXT",
             "conversacion_id": "TEXT",
             "estado_atencion": "TEXT NOT NULL DEFAULT 'en_espera'",
@@ -49,14 +102,13 @@ def inicializar_db():
             "calificacion": "INTEGER",
             "comentario_calificacion": "TEXT",
             "fecha_calificacion": "TEXT",
-        }
-
-        for nombre, definicion in migraciones.items():
-            if nombre not in columnas:
-                conexion.execute(
-                    f"ALTER TABLE solicitudes ADD COLUMN {nombre} {definicion}"
-                )
-
+            # Iteración 2
+            "tenant_id": f"TEXT NOT NULL DEFAULT '{TENANT_DEFECTO}'",
+            "decision_revision": "TEXT",
+            "comentario_revision": "TEXT",
+            "revisado_por": "TEXT",
+            "fecha_revision": "TEXT",
+        })
         conexion.execute("""
             UPDATE solicitudes
             SET estudiante_id = COALESCE(estudiante_id, correo_institucional),
@@ -66,7 +118,16 @@ def inicializar_db():
                OR estado_atencion IS NULL
                OR fecha_actualizacion IS NULL
         """)
+        conexion.execute("""
+            CREATE INDEX IF NOT EXISTS idx_solicitudes_tenant_estudiante
+            ON solicitudes (tenant_id, estudiante_id)
+        """)
+        conexion.execute("""
+            CREATE INDEX IF NOT EXISTS idx_solicitudes_tenant_estado
+            ON solicitudes (tenant_id, estado)
+        """)
 
+        # ---------- Notificaciones ----------
         conexion.execute("""
             CREATE TABLE IF NOT EXISTS notificaciones (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -79,32 +140,59 @@ def inicializar_db():
                 FOREIGN KEY (solicitud_id) REFERENCES solicitudes(id)
             )
         """)
+        _migrar(conexion, "notificaciones", {
+            "tenant_id": f"TEXT NOT NULL DEFAULT '{TENANT_DEFECTO}'",
+        })
 
+
+# ==========================================
+# TENANTS
+# ==========================================
+
+def listar_tenants() -> list[dict]:
+    with conectar() as conexion:
+        filas = conexion.execute(
+            "SELECT * FROM tenants WHERE activo = 1 ORDER BY nombre"
+        ).fetchall()
+    return [dict(fila) for fila in filas]
+
+
+def obtener_tenant(tenant_id: str) -> dict | None:
+    with conectar() as conexion:
+        fila = conexion.execute(
+            "SELECT * FROM tenants WHERE id = ? AND activo = 1", (tenant_id,)
+        ).fetchone()
+    return dict(fila) if fila else None
+
+
+def exigir_tenant(tenant_id: str) -> dict:
+    """Devuelve el tenant o lanza PermissionError si no existe o está inactivo."""
+    tenant = obtener_tenant((tenant_id or "").strip())
+    if tenant is None:
+        raise PermissionError("Organización no válida")
+    return tenant
+
+
+# ==========================================
+# SOLICITUDES
+# ==========================================
 
 def registrar_solicitud(datos: dict) -> dict:
-    fecha = datetime.now(timezone.utc).isoformat()
+    tenant_id = datos.get("tenant_id") or TENANT_DEFECTO
+    exigir_tenant(tenant_id)
+    fecha = ahora()
 
     try:
         with conectar() as conexion:
             cursor = conexion.execute("""
                 INSERT INTO solicitudes (
-                    nombre_estudiante,
-                    correo_institucional,
-                    descripcion,
-                    tipo_tramite,
-                    prioridad,
-                    confianza,
-                    requisitos_faltantes,
-                    requiere_revision,
-                    motivo_revision,
-                    estado,
-                    clave_idempotencia,
-                    fecha_registro,
-                    estudiante_id,
-                    conversacion_id,
-                    estado_atencion,
-                    fecha_actualizacion
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    nombre_estudiante, correo_institucional, descripcion,
+                    tipo_tramite, prioridad, confianza, requisitos_faltantes,
+                    requiere_revision, motivo_revision, estado,
+                    clave_idempotencia, fecha_registro, estudiante_id,
+                    conversacion_id, estado_atencion, fecha_actualizacion,
+                    tenant_id
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 datos["nombre_estudiante"],
                 datos["correo_institucional"],
@@ -121,54 +209,56 @@ def registrar_solicitud(datos: dict) -> dict:
                 datos.get("estudiante_id") or datos["correo_institucional"],
                 datos.get("conversacion_id"),
                 datos.get("estado_atencion", "en_espera"),
-                fecha
+                fecha,
+                tenant_id,
             ))
-
             return {
                 "ok": True,
                 "id": cursor.lastrowid,
                 "codigo_ticket": f"T-{cursor.lastrowid:04d}",
-                "estado": datos["estado"]
+                "estado": datos["estado"],
+                "tenant_id": tenant_id,
             }
 
     except sqlite3.IntegrityError as error:
         if "UNIQUE constraint failed" not in str(error):
             raise
-
         with conectar() as conexion:
             existente = conexion.execute(
                 """
                 SELECT id, estado FROM solicitudes
-                WHERE clave_idempotencia = ?
+                WHERE clave_idempotencia = ? AND tenant_id = ?
                 """,
-                (datos["clave_idempotencia"],)
+                (datos["clave_idempotencia"], tenant_id)
             ).fetchone()
-
         return {
             "ok": False,
             "duplicado": True,
             "id": existente["id"] if existente else None,
-            "codigo_ticket": (
-                f"T-{existente['id']:04d}"
-                if existente else None
-            ),
-            "estado": existente["estado"] if existente else None
+            "codigo_ticket": f"T-{existente['id']:04d}" if existente else None,
+            "estado": existente["estado"] if existente else None,
+            "tenant_id": tenant_id,
         }
 
 
-def listar_solicitudes():
+def listar_solicitudes(tenant_id: str = TENANT_DEFECTO) -> list[dict]:
+    """Listado administrativo, siempre acotado a una organización."""
     with conectar() as conexion:
         filas = conexion.execute(
-            "SELECT * FROM solicitudes ORDER BY id DESC"
+            "SELECT * FROM solicitudes WHERE tenant_id = ? ORDER BY id DESC",
+            (tenant_id,)
         ).fetchall()
+    return [_codigo(dict(fila)) for fila in filas]
 
-        return [dict(fila) for fila in filas]
 
-
-def obtener_solicitud(solicitud_id: int, estudiante_id: str | None = None):
-    """Obtiene un ticket y, si se indica, verifica su propietario."""
-    consulta = "SELECT * FROM solicitudes WHERE id = ?"
-    parametros: list = [solicitud_id]
+def obtener_solicitud(
+    solicitud_id: int,
+    estudiante_id: str | None = None,
+    tenant_id: str = TENANT_DEFECTO,
+):
+    """Obtiene un ticket del tenant y, si se indica, verifica su propietario."""
+    consulta = "SELECT * FROM solicitudes WHERE id = ? AND tenant_id = ?"
+    parametros: list = [solicitud_id, tenant_id]
 
     if estudiante_id is not None:
         consulta += " AND estudiante_id = ?"
@@ -176,32 +266,24 @@ def obtener_solicitud(solicitud_id: int, estudiante_id: str | None = None):
 
     with conectar() as conexion:
         fila = conexion.execute(consulta, parametros).fetchone()
-
-    if not fila:
-        return None
-
-    resultado = dict(fila)
-    resultado["codigo_ticket"] = f"T-{resultado['id']:04d}"
-    return resultado
+    return _codigo(dict(fila)) if fila else None
 
 
-def listar_solicitudes_estudiante(estudiante_id: str) -> list[dict]:
+def listar_solicitudes_estudiante(
+    estudiante_id: str,
+    tenant_id: str = TENANT_DEFECTO,
+) -> list[dict]:
     with conectar() as conexion:
         filas = conexion.execute(
             """
             SELECT * FROM solicitudes
-            WHERE estudiante_id = ? OR correo_institucional = ?
+            WHERE tenant_id = ?
+              AND (estudiante_id = ? OR correo_institucional = ?)
             ORDER BY id DESC
             """,
-            (estudiante_id, estudiante_id)
+            (tenant_id, estudiante_id, estudiante_id)
         ).fetchall()
-
-    resultados = []
-    for fila in filas:
-        resultado = dict(fila)
-        resultado["codigo_ticket"] = f"T-{resultado['id']:04d}"
-        resultados.append(resultado)
-    return resultados
+    return [_codigo(dict(fila)) for fila in filas]
 
 
 def actualizar_estado_atencion(
@@ -209,40 +291,38 @@ def actualizar_estado_atencion(
     estado_atencion: str,
     *,
     estudiante_id: str | None = None,
-    administrativo: bool = False
+    administrativo: bool = False,
+    tenant_id: str = TENANT_DEFECTO,
 ) -> dict | None:
     estados = {"en_espera", "en_atencion", "atendido", "cerrado"}
     if estado_atencion not in estados:
         raise ValueError("Estado de atención no permitido")
-
     if not administrativo:
         raise PermissionError("Solo una operación administrativa puede cambiar el estado")
 
-    fecha = datetime.now(timezone.utc).isoformat()
+    fecha = ahora()
     fecha_cierre = fecha if estado_atencion in {"atendido", "cerrado"} else None
+    consulta = """
+        UPDATE solicitudes
+        SET estado_atencion = ?, fecha_actualizacion = ?, fecha_cierre = ?
+        WHERE id = ? AND tenant_id = ?
+    """
+    parametros = [estado_atencion, fecha, fecha_cierre, solicitud_id, tenant_id]
+    if estudiante_id:
+        consulta += " AND estudiante_id = ?"
+        parametros.append(estudiante_id)
 
     with conectar() as conexion:
-        conexion.execute(
-            """
-            UPDATE solicitudes
-            SET estado_atencion = ?, fecha_actualizacion = ?, fecha_cierre = ?
-            WHERE id = ?
-            """ + (" AND estudiante_id = ?" if estudiante_id else ""),
-            (
-                (estado_atencion, fecha, fecha_cierre, solicitud_id, estudiante_id)
-                if estudiante_id
-                else (estado_atencion, fecha, fecha_cierre, solicitud_id)
-            )
-        )
-
-    return obtener_solicitud(solicitud_id, estudiante_id)
+        conexion.execute(consulta, parametros)
+    return obtener_solicitud(solicitud_id, estudiante_id, tenant_id)
 
 
 def registrar_calificacion(
     solicitud_id: int,
     estudiante_id: str,
     calificacion: int,
-    comentario: str = ""
+    comentario: str = "",
+    tenant_id: str = TENANT_DEFECTO,
 ) -> dict:
     if calificacion not in range(1, 6):
         raise ValueError("La calificación debe estar entre 1 y 5")
@@ -250,11 +330,10 @@ def registrar_calificacion(
     with conectar() as conexion:
         fila = conexion.execute(
             """
-            SELECT estado_atencion, calificacion
-            FROM solicitudes
-            WHERE id = ? AND estudiante_id = ?
+            SELECT estado_atencion, calificacion FROM solicitudes
+            WHERE id = ? AND estudiante_id = ? AND tenant_id = ?
             """,
-            (solicitud_id, estudiante_id)
+            (solicitud_id, estudiante_id, tenant_id)
         ).fetchone()
 
         if not fila:
@@ -264,47 +343,119 @@ def registrar_calificacion(
         if fila["calificacion"] is not None:
             raise ValueError("El ticket ya tiene una calificación")
 
-        fecha = datetime.now(timezone.utc).isoformat()
         conexion.execute(
             """
             UPDATE solicitudes
-            SET calificacion = ?, comentario_calificacion = ?,
-                fecha_calificacion = ?
-            WHERE id = ? AND estudiante_id = ?
+            SET calificacion = ?, comentario_calificacion = ?, fecha_calificacion = ?
+            WHERE id = ? AND estudiante_id = ? AND tenant_id = ?
             """,
-            (calificacion, comentario.strip(), fecha, solicitud_id, estudiante_id)
+            (calificacion, comentario.strip(), ahora(), solicitud_id, estudiante_id, tenant_id)
         )
+    return obtener_solicitud(solicitud_id, estudiante_id, tenant_id)
 
-    return obtener_solicitud(solicitud_id, estudiante_id)
 
+# ==========================================
+# REVISIÓN HUMANA (HITL del revisor)
+# ==========================================
+
+def listar_en_revision(tenant_id: str) -> list[dict]:
+    """Cola de casos pendientes de revisión humana de una organización."""
+    with conectar() as conexion:
+        filas = conexion.execute(
+            """
+            SELECT * FROM solicitudes
+            WHERE tenant_id = ? AND estado = 'en_revision' AND decision_revision IS NULL
+            ORDER BY id ASC
+            """,
+            (tenant_id,)
+        ).fetchall()
+    return [_codigo(dict(fila)) for fila in filas]
+
+
+def resolver_revision(
+    solicitud_id: int,
+    tenant_id: str,
+    decision: str,
+    revisor: str,
+    comentario: str = "",
+) -> dict:
+    """El revisor aprueba (pasa a 'registrado') o rechaza (se cierra) un caso."""
+    if decision not in {"aprobar", "rechazar"}:
+        raise ValueError("La decisión debe ser 'aprobar' o 'rechazar'")
+    if not revisor.strip():
+        raise ValueError("Debe indicarse el revisor")
+
+    with conectar() as conexion:
+        fila = conexion.execute(
+            """
+            SELECT estado, decision_revision FROM solicitudes
+            WHERE id = ? AND tenant_id = ?
+            """,
+            (solicitud_id, tenant_id)
+        ).fetchone()
+        if not fila:
+            raise PermissionError("Ticket no disponible en esta organización")
+        if fila["estado"] != "en_revision" or fila["decision_revision"] is not None:
+            raise ValueError("El ticket no está pendiente de revisión")
+
+        fecha = ahora()
+        if decision == "aprobar":
+            conexion.execute(
+                """
+                UPDATE solicitudes
+                SET estado = 'registrado', requiere_revision = 0,
+                    decision_revision = 'aprobado', comentario_revision = ?,
+                    revisado_por = ?, fecha_revision = ?, fecha_actualizacion = ?
+                WHERE id = ? AND tenant_id = ?
+                """,
+                (comentario.strip(), revisor.strip(), fecha, fecha, solicitud_id, tenant_id)
+            )
+        else:
+            conexion.execute(
+                """
+                UPDATE solicitudes
+                SET decision_revision = 'rechazado', comentario_revision = ?,
+                    revisado_por = ?, fecha_revision = ?, fecha_actualizacion = ?,
+                    estado_atencion = 'cerrado', fecha_cierre = ?
+                WHERE id = ? AND tenant_id = ?
+                """,
+                (comentario.strip(), revisor.strip(), fecha, fecha, fecha, solicitud_id, tenant_id)
+            )
+    return obtener_solicitud(solicitud_id, tenant_id=tenant_id)
+
+
+# ==========================================
+# NOTIFICACIONES (simuladas)
+# ==========================================
 
 def registrar_notificacion(
     estudiante_id: str,
     tipo: str,
     contenido: str,
-    solicitud_id: int | None = None
+    solicitud_id: int | None = None,
+    tenant_id: str = TENANT_DEFECTO,
 ) -> dict:
-    fecha = datetime.now(timezone.utc).isoformat()
+    fecha = ahora()
     with conectar() as conexion:
         cursor = conexion.execute(
             """
             INSERT INTO notificaciones
-                (estudiante_id, solicitud_id, tipo, contenido, simulada, fecha)
-            VALUES (?, ?, ?, ?, 1, ?)
+                (estudiante_id, solicitud_id, tipo, contenido, simulada, fecha, tenant_id)
+            VALUES (?, ?, ?, ?, 1, ?, ?)
             """,
-            (estudiante_id, solicitud_id, tipo, contenido, fecha)
+            (estudiante_id, solicitud_id, tipo, contenido, fecha, tenant_id)
         )
     return {"id": cursor.lastrowid, "simulada": True, "fecha": fecha}
 
 
-def listar_notificaciones(estudiante_id: str) -> list[dict]:
+def listar_notificaciones(estudiante_id: str, tenant_id: str = TENANT_DEFECTO) -> list[dict]:
     with conectar() as conexion:
         filas = conexion.execute(
             """
             SELECT * FROM notificaciones
-            WHERE estudiante_id = ?
+            WHERE estudiante_id = ? AND tenant_id = ?
             ORDER BY id DESC
             """,
-            (estudiante_id,)
+            (estudiante_id, tenant_id)
         ).fetchall()
     return [dict(fila) for fila in filas]
