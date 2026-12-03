@@ -1,0 +1,39 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	orquestador(orquestador)
+	subagente_clasificador(subagente_clasificador)
+	subagente_validador(subagente_validador)
+	consolidar(consolidar)
+	pedir_datos(pedir_datos)
+	confirmar(confirmar)
+	registrar(registrar)
+	cancelar(cancelar)
+	consultar_tickets(consultar_tickets)
+	subagente_consultor(subagente_consultor)
+	fuera_alcance(fuera_alcance)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> orquestador;
+	confirmar -.-> cancelar;
+	confirmar -.-> registrar;
+	confirmar -.-> subagente_clasificador;
+	consolidar -.-> confirmar;
+	consolidar -.-> pedir_datos;
+	consultar_tickets --> subagente_consultor;
+	orquestador -.-> consultar_tickets;
+	orquestador -.-> fuera_alcance;
+	orquestador -.-> subagente_clasificador;
+	pedir_datos --> subagente_clasificador;
+	subagente_clasificador --> subagente_validador;
+	subagente_validador --> consolidar;
+	cancelar --> __end__;
+	fuera_alcance --> __end__;
+	registrar --> __end__;
+	subagente_consultor --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc

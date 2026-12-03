@@ -1,9 +1,14 @@
+"""Flujo conversacional sobre el Deep Agent (Iteración 2).
+
+El estado del trámite (plan, memoria, interrupciones) vive en el checkpointer
+de LangGraph. Aquí solo se persisten los mensajes visibles, se vincula el
+ticket con la conversación y se atribuye el costo por tenant.
+"""
 from __future__ import annotations
 
-import json
-import re
+from uuid import uuid4
 
-from agentes.orquestador_langchain import analizar_con_orquestador
+from agentes import deep_agent
 from database.chat_db import (
     actualizar_contexto,
     actualizar_titulo,
@@ -11,53 +16,7 @@ from database.chat_db import (
     obtener_contexto,
     vincular_solicitud,
 )
-from servicios.mcp_client import llamar_mcp
-
-
-RESPUESTAS_CONFIRMACION = {
-    "si", "sí", "confirmo", "confirmar", "registrar", "adelante", "ok"
-}
-
-
-def _es_confirmacion(texto: str) -> bool:
-    normalizado = re.sub(r"[^a-záéíóúüñ ]", "", texto.lower()).strip()
-    return (
-        normalizado in RESPUESTAS_CONFIRMACION
-        or normalizado.startswith("sí ")
-        or normalizado.startswith("si ")
-    )
-
-
-def _resumen(resultado: dict) -> str:
-    faltantes = resultado.get("requisitos_faltantes") or []
-    if faltantes:
-        lista = ", ".join(faltantes)
-        return (
-            "Para continuar necesito completar estos datos: "
-            f"{lista}. Puedes responder en tu siguiente mensaje."
-        )
-
-    revision = "Sí, podría requerir revisión humana." if resultado.get("requiere_revision") else "No, cumple las validaciones del prototipo."
-    return (
-        "He analizado tu solicitud.\n\n"
-        f"- Tipo: `{resultado['tipo_tramite']}`\n"
-        f"- Prioridad: `{resultado['prioridad']}`\n"
-        f"- Confianza estimada: `{resultado['confianza']:.2f}`\n"
-        f"- Revisión humana: {revision}\n\n"
-        "¿Confirmas que deseas registrarla?"
-    )
-
-
-def _descripcion_con_contexto(chat_id: str, estudiante_id: str, entrada: str) -> str:
-    from database.chat_db import listar_mensajes
-
-    mensajes = listar_mensajes(chat_id, estudiante_id)
-    previos = [
-        mensaje["contenido"]
-        for mensaje in mensajes
-        if mensaje["rol"] == "user"
-    ][-6:-1]
-    return " ".join(previos + [entrada]).strip()
+from database.conexion import TENANT_DEFECTO, exigir_tenant, registrar_uso
 
 
 def procesar_mensaje(
@@ -66,85 +25,48 @@ def procesar_mensaje(
     nombre_estudiante: str,
     correo_institucional: str,
     entrada: str,
+    tenant_id: str = TENANT_DEFECTO,
+    grafo=None,
 ) -> dict:
-    """Persiste un mensaje y avanza un turno del flujo conversacional."""
+    """Persiste el mensaje del estudiante y avanza un turno del Deep Agent."""
     entrada = entrada.strip()
     if not entrada:
         raise ValueError("El mensaje no puede estar vacío")
 
-    contexto = obtener_contexto(chat_id, estudiante_id)
+    exigir_tenant(tenant_id)
+    contexto = obtener_contexto(chat_id, estudiante_id, tenant_id)
     if contexto is None:
         raise PermissionError("Conversación no disponible para este estudiante")
 
-    guardar_mensaje(chat_id, estudiante_id, "user", entrada)
+    guardar_mensaje(chat_id, estudiante_id, "user", entrada, tenant_id)
 
-    pendiente = contexto.get("analisis_pendiente")
-    if contexto.get("estado_conversacional") == "confirmando" and pendiente:
-        if _es_confirmacion(entrada):
-            argumentos = {
-                "nombre_estudiante": pendiente["nombre_estudiante"],
-                "correo_institucional": pendiente["correo_institucional"],
-                "descripcion": pendiente["descripcion"],
-                "tipo_tramite": pendiente["tipo_tramite"],
-                "prioridad": pendiente["prioridad"],
-                "confianza": pendiente["confianza"],
-                "estudiante_id": estudiante_id,
-                "conversacion_id": chat_id,
-            }
-            herramienta = (
-                "registrar_en_revision"
-                if pendiente["requiere_revision"]
-                else "registrar_ticket"
-            )
-            if herramienta == "registrar_en_revision":
-                argumentos["requisitos_faltantes"] = pendiente.get("requisitos_faltantes", [])
-                argumentos["motivo_revision"] = pendiente.get("motivo_revision", "Requiere revisión humana")
-
-            registro = llamar_mcp(herramienta, argumentos)
-            if not isinstance(registro, dict) or not (registro.get("ok") or registro.get("duplicado")):
-                respuesta = "No pude registrar la solicitud todavía. El sistema MCP la rechazó: " + str(registro.get("error", "error desconocido"))
-                guardar_mensaje(chat_id, estudiante_id, "assistant", respuesta)
-                return {"respuesta": respuesta, "registro": registro}
-
-            ticket_id = registro.get("id")
-            if ticket_id is None:
-                raise RuntimeError("MCP no devolvió el identificador del ticket")
-            codigo = registro.get("codigo_ticket") or f"T-{ticket_id:04d}"
-            estado = "en_espera"
-            vincular_solicitud(chat_id, estudiante_id, ticket_id, estado)
-            respuesta = (
-                f"Tu solicitud ha sido registrada correctamente.\n\n"
-                f"Código de seguimiento: **{codigo}**\n"
-                "Estado: **En espera**.\n\n"
-                "El registro no implica que el caso ya esté resuelto."
-            )
-            guardar_mensaje(chat_id, estudiante_id, "assistant", respuesta)
-            return {"respuesta": respuesta, "registro": registro}
-
-        respuesta = "De acuerdo. No registraré el caso todavía. Puedes corregir o ampliar la información de tu solicitud."
-        actualizar_contexto(chat_id, estudiante_id, estado_conversacional="capturando")
-        guardar_mensaje(chat_id, estudiante_id, "assistant", respuesta)
-        return {"respuesta": respuesta, "registro": None}
-
-    descripcion = _descripcion_con_contexto(chat_id, estudiante_id, entrada)
-    resultado = analizar_con_orquestador(
-        nombre_estudiante,
-        correo_institucional,
-        descripcion
-    )
-    actualizar_contexto(
-        chat_id,
-        estudiante_id,
-        estado_conversacional="confirmando" if not resultado.get("requisitos_faltantes") else "capturando",
-        analisis_pendiente=resultado,
+    resultado = deep_agent.ejecutar_turno(
+        grafo or deep_agent.obtener_grafo(),
+        tenant_id=tenant_id,
+        estudiante_id=estudiante_id,
+        conversacion_id=chat_id,
         nombre_estudiante=nombre_estudiante,
         correo_institucional=correo_institucional,
+        entrada=entrada,
     )
 
+    costo = registrar_uso(tenant_id, chat_id, str(uuid4()), resultado["uso"]) if resultado["uso"] else 0.0
+    resultado["costo_turno_usd"] = costo
+
+    registro = resultado.get("registro")
+    if registro and registro.get("id"):
+        vincular_solicitud(chat_id, estudiante_id, registro["id"], "en_espera", tenant_id)
+    else:
+        actualizar_contexto(
+            chat_id, estudiante_id,
+            estado_conversacional=resultado["esperando"] or (resultado.get("resultado") or "capturando"),
+            nombre_estudiante=nombre_estudiante,
+            correo_institucional=correo_institucional,
+            tenant_id=tenant_id,
+        )
+
     if contexto.get("titulo") == "Nueva solicitud":
-        actualizar_titulo(chat_id, estudiante_id, entrada[:47] + ("..." if len(entrada) > 50 else ""))
+        actualizar_titulo(chat_id, estudiante_id, entrada[:47] + ("..." if len(entrada) > 50 else ""), tenant_id)
 
-    respuesta = _resumen(resultado)
-    guardar_mensaje(chat_id, estudiante_id, "assistant", respuesta)
-    return {"respuesta": respuesta, "analisis": resultado, "registro": None}
-
+    guardar_mensaje(chat_id, estudiante_id, "assistant", resultado["respuesta"], tenant_id)
+    return resultado

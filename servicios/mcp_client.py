@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -38,7 +39,9 @@ def _extraer_resultado(respuesta):
 async def _llamar(nombre: str, argumentos: dict):
     parametros = StdioServerParameters(
         command=sys.executable,
-        args=[str(SERVIDOR)]
+        args=[str(SERVIDOR)],
+        # El subproceso hereda el entorno (DB_PATH, ADMIN_DEMO_TOKEN, etc.).
+        env=dict(os.environ),
     )
 
     async with stdio_client(parametros) as (lectura, escritura):
@@ -49,6 +52,11 @@ async def _llamar(nombre: str, argumentos: dict):
 
 
 def llamar_mcp(nombre: str, argumentos: dict):
-    """Puente síncrono para Streamlit, que ejecuta una sesión MCP aislada."""
-    return asyncio.run(_llamar(nombre, argumentos))
+    """Puente síncrono para Streamlit, que ejecuta una sesión MCP aislada.
 
+    ``argumentos`` debe incluir ``tenant_id``: lo pone el código de la
+    aplicación a partir de la sesión, nunca el modelo.
+    """
+    if "tenant_id" not in argumentos:
+        raise ValueError("Toda llamada MCP debe incluir tenant_id")
+    return asyncio.run(_llamar(nombre, argumentos))

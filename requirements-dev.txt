@@ -1,0 +1,5 @@
+# Dependencias solo para generar documentación (diagramas y hoja de costos)
+reportlab<5  # reportlab 5 exige pillow 13, incompatible con streamlit
+pillow>=9.2,<13  # compatible con streamlit
+pypdfium2
+openpyxl

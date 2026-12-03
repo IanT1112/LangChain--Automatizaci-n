@@ -144,6 +144,25 @@ def inicializar_db():
             "tenant_id": f"TEXT NOT NULL DEFAULT '{TENANT_DEFECTO}'",
         })
 
+        # ---------- Uso de tokens (FinOps: la factura se atribuye por tenant) ----------
+        conexion.execute("""
+            CREATE TABLE IF NOT EXISTS uso_tokens (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                tenant_id TEXT NOT NULL,
+                conversacion_id TEXT,
+                turno_id TEXT NOT NULL,
+                nodo TEXT NOT NULL,
+                modelo TEXT NOT NULL,
+                input_tokens INTEGER NOT NULL,
+                output_tokens INTEGER NOT NULL,
+                costo_usd REAL NOT NULL,
+                fecha TEXT NOT NULL
+            )
+        """)
+        conexion.execute("""
+            CREATE INDEX IF NOT EXISTS idx_uso_tokens_tenant ON uso_tokens (tenant_id, fecha)
+        """)
+
 
 # ==========================================
 # TENANTS
@@ -459,3 +478,60 @@ def listar_notificaciones(estudiante_id: str, tenant_id: str = TENANT_DEFECTO) -
             (estudiante_id, tenant_id)
         ).fetchall()
     return [dict(fila) for fila in filas]
+
+
+# ==========================================
+# USO DE TOKENS Y COSTO (FinOps)
+# ==========================================
+
+def registrar_uso(tenant_id: str, conversacion_id: str | None, turno_id: str, usos: list[dict]) -> float:
+    """Guarda el consumo de cada nodo del Deep Agent y devuelve el costo del turno."""
+    from agentes.costos import costo_usd
+
+    total = 0.0
+    fecha = ahora()
+    with conectar() as conexion:
+        for uso in usos:
+            costo = costo_usd(uso["modelo"], uso["input_tokens"], uso["output_tokens"])
+            total += costo
+            conexion.execute(
+                """
+                INSERT INTO uso_tokens (tenant_id, conversacion_id, turno_id, nodo, modelo,
+                                        input_tokens, output_tokens, costo_usd, fecha)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (tenant_id, conversacion_id, turno_id, uso["nodo"], uso["modelo"],
+                 uso["input_tokens"], uso["output_tokens"], costo, fecha)
+            )
+    return total
+
+
+def resumen_uso(tenant_id: str) -> dict:
+    """Consumo agregado de una organización: por nodo y por invocación (turno)."""
+    with conectar() as conexion:
+        por_nodo = [dict(f) for f in conexion.execute(
+            """
+            SELECT nodo, modelo, COUNT(*) AS llamadas,
+                   SUM(input_tokens) AS input_tokens, SUM(output_tokens) AS output_tokens,
+                   SUM(costo_usd) AS costo_usd
+            FROM uso_tokens WHERE tenant_id = ?
+            GROUP BY nodo, modelo ORDER BY costo_usd DESC
+            """,
+            (tenant_id,)
+        ).fetchall()]
+        total = conexion.execute(
+            """
+            SELECT COUNT(DISTINCT turno_id) AS invocaciones,
+                   COALESCE(SUM(input_tokens), 0) AS input_tokens,
+                   COALESCE(SUM(output_tokens), 0) AS output_tokens,
+                   COALESCE(SUM(costo_usd), 0) AS costo_usd
+            FROM uso_tokens WHERE tenant_id = ?
+            """,
+            (tenant_id,)
+        ).fetchone()
+    total = dict(total)
+    n = total["invocaciones"] or 0
+    total["costo_por_invocacion"] = total["costo_usd"] / n if n else 0.0
+    total["tokens_entrada_por_invocacion"] = total["input_tokens"] / n if n else 0
+    total["tokens_salida_por_invocacion"] = total["output_tokens"] / n if n else 0
+    return {"por_nodo": por_nodo, "total": total}

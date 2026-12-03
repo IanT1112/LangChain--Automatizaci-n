@@ -7,20 +7,18 @@ import streamlit as st
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
 
-from database.conexion import inicializar_db
+from database.conexion import TENANT_DEFECTO, inicializar_db, listar_tenants, obtener_solicitud, resumen_uso
 from database.chat_db import (
     inicializar_chat_db,
     crear_conversacion,
     listar_conversaciones,
     obtener_conversacion,
     listar_mensajes,
-    guardar_mensaje,
-    actualizar_titulo,
-    obtener_contexto,
     eliminar_conversacion,
 )
-from database.conexion import obtener_solicitud
+from agentes import deep_agent
 from servicios.chat_service import procesar_mensaje
+from servicios.mcp_client import llamar_mcp
 
 # ==========================================
 # CONFIGURACION
@@ -465,13 +463,28 @@ if "autenticado" not in st.session_state:
     # Modo demo local: no representa una autenticación institucional real.
     st.session_state.autenticado = True
 
+TENANTS = {t["id"]: t for t in listar_tenants()}
+if st.session_state.get("tenant_id") not in TENANTS:
+    st.session_state.tenant_id = TENANT_DEFECTO if TENANT_DEFECTO in TENANTS else next(iter(TENANTS))
+if "rol" not in st.session_state:
+    st.session_state.rol = "Estudiante"
+
+
+def tenant_actual() -> str:
+    # El tenant lo fija la sesión (login demo), nunca el texto del usuario ni el LLM.
+    return st.session_state.tenant_id
+
+
+def cambiar_contexto():
+    st.session_state.chat_actual = None
+
 
 # ==========================================
 # FUNCIONES DEL CHAT
 # ==========================================
 
 def nueva_conversacion():
-    chat_id = crear_conversacion(ESTUDIANTE_DEMO)
+    chat_id = crear_conversacion(ESTUDIANTE_DEMO, tenant_actual())
     st.session_state.chat_actual = chat_id
     return chat_id
 
@@ -505,7 +518,41 @@ def enviar_mensaje(chat_id, entrada):
         nombre_estudiante=NOMBRE_DEMO,
         correo_institucional=CORREO_DEMO,
         entrada=entrada,
+        tenant_id=tenant_actual(),
     )
+
+
+ICONOS_TAREA = {"hecha": "✅", "en_curso": "⏳", "pendiente": "⬜", "omitida": "➖"}
+
+
+def mostrar_traza(chat_id):
+    """Muestra cómo trabajó el Deep Agent: plan, memoria y consumo."""
+    traza = deep_agent.obtener_traza(deep_agent.obtener_grafo(), tenant_actual(), ESTUDIANTE_DEMO, chat_id)
+    if not traza["plan"]:
+        return
+    with st.expander("🔎 Cómo trabajó el Deep Agent (plan, memoria y costo)"):
+        col_plan, col_uso = st.columns([0.55, 0.45], gap="medium")
+        with col_plan:
+            st.markdown(f"**Intención detectada por el orquestador:** `{traza['intencion']}`")
+            st.markdown("**Plan (vive en el estado del grafo):**")
+            for tarea in traza["plan"]:
+                st.markdown(f"{ICONOS_TAREA.get(tarea['estado'], '⬜')} {tarea['contenido']}  \n"
+                            f"<span style='color:#64748b;font-size:0.8rem'>{tarea['estado']}</span>",
+                            unsafe_allow_html=True)
+        with col_uso:
+            from agentes.costos import costo_usd
+            usos = traza["uso"]
+            entrada = sum(u["input_tokens"] for u in usos)
+            salida = sum(u["output_tokens"] for u in usos)
+            costo = sum(costo_usd(u["modelo"], u["input_tokens"], u["output_tokens"]) for u in usos)
+            st.markdown("**Consumo de esta conversación:**")
+            st.metric("Llamadas al modelo", len(usos))
+            st.metric("Tokens entrada / salida", f"{entrada:,} / {salida:,}")
+            st.metric("Costo estimado (USD)", f"${costo:.5f}")
+        st.markdown("**Memoria del agente (archivos virtuales):**")
+        for nombre, contenido in traza["archivos"].items():
+            st.caption(f"📄 {nombre}")
+            st.code(contenido, language="json" if nombre.endswith(".json") else None)
 
 
 def iniciar_con_ejemplo(texto):
@@ -526,7 +573,24 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
 
-    st.caption("Portal estudiantil · Prototipo")
+    st.caption("Portal estudiantil · Prototipo · Iteración 2")
+
+    st.selectbox(
+        "Organización (tenant)",
+        options=list(TENANTS),
+        format_func=lambda t: TENANTS[t]["nombre"],
+        key="tenant_id",
+        on_change=cambiar_contexto,
+        help="Cada organización tiene sus datos aislados y su propio umbral de confianza.",
+    )
+    st.radio(
+        "Ingresar como",
+        options=["Estudiante", "Coordinación (revisor)"],
+        key="rol",
+        horizontal=True,
+        on_change=cambiar_contexto,
+    )
+    st.caption(f"Umbral de confianza de esta organización: **{TENANTS[tenant_actual()]['umbral_confianza']:.2f}**")
 
     st.markdown(
         '<div class="student-card">'
@@ -542,7 +606,7 @@ with st.sidebar:
     if st.button(
         "＋ Nueva solicitud",
         type="primary",
-        use_container_width=True,
+        width="stretch",
     ):
         nueva_conversacion()
         st.rerun()
@@ -553,7 +617,7 @@ with st.sidebar:
     )
 
     conversaciones = listar_conversaciones(
-        ESTUDIANTE_DEMO
+        ESTUDIANTE_DEMO, tenant_actual()
     )
 
     if not conversaciones:
@@ -574,7 +638,7 @@ with st.sidebar:
             if st.button(
                 f"{estado}  ·  {titulo}",
                 key=f"historial_{chat_id}",
-                use_container_width=True,
+                width="stretch",
                 type="primary" if seleccionada else "secondary",
             ):
                 st.session_state.chat_actual = chat_id
@@ -585,9 +649,9 @@ with st.sidebar:
                 "🗑",
                 key=f"eliminar_{chat_id}",
                 help="Eliminar esta conversación",
-                use_container_width=True,
+                width="stretch",
             ):
-                eliminar_conversacion(chat_id, ESTUDIANTE_DEMO)
+                eliminar_conversacion(chat_id, ESTUDIANTE_DEMO, tenant_actual())
                 if st.session_state.chat_actual == chat_id:
                     st.session_state.chat_actual = None
                 st.rerun()
@@ -602,7 +666,7 @@ with st.sidebar:
     st.caption("Modo de demostración local")
     st.caption("Sin inicio de sesión institucional")
 
-    if st.button("Cerrar sesión", use_container_width=True):
+    if st.button("Cerrar sesión", width="stretch"):
         st.session_state.autenticado = False
         st.session_state.chat_actual = None
         st.rerun()
@@ -647,6 +711,118 @@ chat_id = st.session_state.chat_actual
 
 
 # ==========================================
+# PANEL DE COORDINACIÓN (revisor humano, tickets y costos)
+# ==========================================
+
+def panel_coordinacion():
+    tenant = tenant_actual()
+    st.markdown(f"### Panel de coordinación · {TENANTS[tenant]['nombre']}")
+    clave = st.text_input(
+        "Clave de coordinación (ADMIN_DEMO_TOKEN del .env)",
+        type="password",
+        key=f"clave_admin_{tenant}",
+    )
+    if not clave:
+        st.info("Ingresa la clave de coordinación para operar. Las herramientas MCP la validan en el servidor.")
+        return
+
+    tab_rev, tab_tickets, tab_costos, tab_agente = st.tabs(
+        ["🧑‍⚖️ Revisión humana", "🎫 Tickets", "💰 Costos (FinOps)", "🧠 Deep Agent"]
+    )
+
+    with tab_rev:
+        casos = llamar_mcp("listar_casos_en_revision", {"tenant_id": tenant, "clave_admin": clave})
+        casos = casos if isinstance(casos, list) else [casos]
+        if casos and casos[0].get("ok") is False:
+            st.error(casos[0]["error"])
+        elif not casos:
+            st.success("No hay casos pendientes de revisión en esta organización.")
+        for caso in casos:
+            if caso.get("ok") is False:
+                continue
+            with st.expander(f"{caso['codigo_ticket']} · {caso['tipo_tramite']} · confianza {caso['confianza']:.2f}"):
+                st.markdown(f"**Estudiante:** {caso['nombre_estudiante']} ({caso['correo_institucional']})")
+                st.markdown(f"**Motivo de revisión:** {caso.get('motivo_revision') or '-'}")
+                st.markdown(f"**Datos faltantes:** {caso.get('requisitos_faltantes')}")
+                st.text_area("Descripción", caso["descripcion"], disabled=True, key=f"desc_{caso['id']}")
+                with st.form(f"revision_{caso['id']}"):
+                    revisor = st.text_input("Revisor", value="Coordinación académica")
+                    comentario = st.text_area("Comentario de la revisión")
+                    c1, c2 = st.columns(2)
+                    aprobar = c1.form_submit_button("✅ Aprobar y registrar", type="primary")
+                    rechazar = c2.form_submit_button("❌ Rechazar y cerrar")
+                if aprobar or rechazar:
+                    r = llamar_mcp("resolver_revision_ticket", {
+                        "tenant_id": tenant, "solicitud_id": caso["id"],
+                        "decision": "aprobar" if aprobar else "rechazar",
+                        "revisor": revisor, "clave_admin": clave, "comentario": comentario,
+                    })
+                    if r.get("ok"):
+                        st.success("Revisión registrada.")
+                        st.rerun()
+                    else:
+                        st.error(r.get("error"))
+
+    with tab_tickets:
+        tickets = llamar_mcp("consultar_solicitudes", {"tenant_id": tenant, "clave_admin": clave})
+        tickets = [t for t in (tickets if isinstance(tickets, list) else [tickets]) if t.get("id")]
+        if not tickets:
+            st.caption("Sin tickets en esta organización.")
+        else:
+            st.dataframe(
+                [{k: t.get(k) for k in ("codigo_ticket", "tipo_tramite", "prioridad", "confianza", "estado",
+                                        "estado_atencion", "decision_revision", "calificacion", "fecha_registro")}
+                 for t in tickets],
+                width="stretch", hide_index=True,
+            )
+            with st.form("cambiar_estado"):
+                c1, c2 = st.columns(2)
+                elegido = c1.selectbox("Ticket", tickets, format_func=lambda t: f"{t['codigo_ticket']} · {t['estado_atencion']}")
+                nuevo = c2.selectbox("Nuevo estado de atención", ["en_atencion", "atendido", "cerrado"])
+                if st.form_submit_button("Actualizar estado"):
+                    r = llamar_mcp("actualizar_estado_ticket", {
+                        "tenant_id": tenant, "solicitud_id": elegido["id"],
+                        "estado_atencion": nuevo, "clave_admin": clave,
+                    })
+                    st.success("Estado actualizado.") if r.get("ok") else st.error(r.get("error"))
+                    if r.get("ok"):
+                        st.rerun()
+
+    with tab_costos:
+        resumen = resumen_uso(tenant)
+        total = resumen["total"]
+        st.caption("Consumo real medido en cada llamada al modelo y atribuido a esta organización (etiquetado por tenant).")
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("Invocaciones", total["invocaciones"])
+        m2.metric("Costo total (USD)", f"${total['costo_usd']:.4f}")
+        m3.metric("Costo por invocación", f"${total['costo_por_invocacion']:.5f}")
+        m4.metric("Tokens prom. entrada / salida",
+                  f"{total['tokens_entrada_por_invocacion']:.0f} / {total['tokens_salida_por_invocacion']:.0f}")
+        if resumen["por_nodo"]:
+            st.markdown("**Desglose por nodo del Deep Agent**")
+            st.dataframe(resumen["por_nodo"], width="stretch", hide_index=True)
+
+    with tab_agente:
+        st.markdown("**Grafo del Deep Agent** (generado desde el código con LangGraph)")
+        imagen = RAIZ / "docs" / "diagramas" / "grafo_deep_agent.png"
+        if imagen.exists():
+            st.image(str(imagen))
+        st.code(deep_agent.exportar_mermaid(), language="text")
+        st.markdown("**Frenos configurados**")
+        st.markdown(
+            f"- Máximo de rondas pidiendo datos: `{deep_agent.MAX_ITERACIONES}`\n"
+            f"- Máximo de correcciones: `{deep_agent.MAX_CORRECCIONES}`\n"
+            f"- Presupuesto de tokens por turno: `{deep_agent.PRESUPUESTO_TOKENS:,}`\n"
+            f"- recursion_limit: `{deep_agent.RECURSION_LIMIT}`"
+        )
+
+
+if st.session_state.rol == "Coordinación (revisor)":
+    panel_coordinacion()
+    st.stop()
+
+
+# ==========================================
 # PANTALLA DE BIENVENIDA
 # ==========================================
 
@@ -681,7 +857,7 @@ if chat_id is None:
 
         if st.button(
             "Iniciar reclamo",
-            use_container_width=True,
+            width="stretch",
         ):
             iniciar_con_ejemplo(
                 "Quiero presentar un reclamo "
@@ -703,7 +879,7 @@ if chat_id is None:
 
         if st.button(
             "Solicitar documento",
-            use_container_width=True,
+            width="stretch",
         ):
             iniciar_con_ejemplo(
                 "Quiero solicitar una constancia "
@@ -732,6 +908,7 @@ else:
     conversacion = obtener_conversacion(
         chat_id,
         ESTUDIANTE_DEMO,
+        tenant_actual(),
     )
 
     if conversacion is None:
@@ -740,7 +917,7 @@ else:
         st.stop()
 
     ticket = (
-        obtener_solicitud(conversacion["solicitud_id"], ESTUDIANTE_DEMO)
+        obtener_solicitud(conversacion["solicitud_id"], ESTUDIANTE_DEMO, tenant_actual())
         if conversacion.get("solicitud_id") else None
     )
     estado = ticket.get("estado_atencion", conversacion["estado"]) if ticket else conversacion["estado"]
@@ -758,6 +935,7 @@ else:
     mensajes = listar_mensajes(
         chat_id,
         ESTUDIANTE_DEMO,
+        tenant_actual(),
     )
 
     if not mensajes:
@@ -772,7 +950,9 @@ else:
 
     for mensaje in mensajes:
         with st.chat_message(mensaje["rol"]):
-            st.write(mensaje["contenido"])
+            st.markdown(mensaje["contenido"])
+
+    mostrar_traza(chat_id)
 
     if ticket and ticket.get("estado_atencion") in {"atendido", "cerrado"} and ticket.get("calificacion") is None:
         st.markdown("### Calificar atención")
@@ -783,10 +963,10 @@ else:
             enviar_calificacion = st.form_submit_button("Guardar calificación")
 
         if enviar_calificacion:
-            from servicios.mcp_client import llamar_mcp
             resultado_calificacion = llamar_mcp(
                 "registrar_calificacion_ticket",
                 {
+                    "tenant_id": tenant_actual(),
                     "solicitud_id": ticket["id"],
                     "estudiante_id": ESTUDIANTE_DEMO,
                     "calificacion": estrellas,

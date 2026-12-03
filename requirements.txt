@@ -1,6 +1,7 @@
 langchain
 langchain-openai
 langgraph
+langgraph-checkpoint-sqlite
 mcp
 langchain-mcp-adapters
 python-dotenv

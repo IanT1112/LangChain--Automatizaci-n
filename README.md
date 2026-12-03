@@ -1,38 +1,59 @@
-# Asistente Académico UPAO — Prototipo
+# Asistente Académico UPAO · Deep Agent multi-tenant
 
-Prototipo de mesa de ayuda académica con interfaz conversacional en Streamlit, agentes LangChain, herramientas MCP y persistencia SQLite.
+Mesa de ayuda académica con interfaz conversacional (Streamlit), un **Deep Agent en LangGraph** (orquestador + subagentes), herramientas **MCP** y persistencia SQLite **aislada por organización (tenant)**.
 
-## Qué resuelve
+El estudiante presenta solicitudes, consultas y reclamos en lenguaje natural. El orquestador planifica, delega en subagentes, pide los datos faltantes, solicita confirmación explícita y registra el caso vía MCP. Los casos dudosos pasan a una cola de **revisión humana** de la coordinación. Registrar un ticket no significa que esté aprobado ni resuelto.
 
-Permite que un estudiante presente solicitudes, consultas y reclamos en lenguaje natural. El sistema conserva el contexto de cada conversación, clasifica la intención, valida datos mínimos, solicita confirmación y registra el caso mediante MCP. El registro de un ticket no significa que el caso esté resuelto.
+## Iteraciones
+
+| Iteración | Qué se construyó |
+|---|---|
+| 1 | Prototipo: Streamlit + orquestador LangChain (`create_agent`) con Clasificador y Validador, MCP y SQLite. Se conserva en `agentes/orquestador_langchain.py` como línea base. |
+| 2 | **Deep Agent** con `StateGraph` explícito, plan y memoria en el estado, 3 subagentes, `interrupt()` para HITL, frenos, **multi-tenant** en datos/MCP/UI, panel del revisor, registro de tokens y costo por tenant, suite de evaluación 60/25/15, diagramas y hoja TCO/ROI/VAN. |
 
 ## Arquitectura
 
 ```text
-Streamlit
-  -> servicios.chat_service
-  -> Agente Orquestador LangChain
-  -> Clasificador + Validador
-  -> MCP (stdio)
-  -> SQLite
+Streamlit (selector de tenant · vista Estudiante / Coordinación)
+  -> servicios/chat_service.py      persiste mensajes, vincula ticket, registra costo
+  -> agentes/deep_agent.py          LangGraph StateGraph + SqliteSaver
+       orquestador (plan) -> subagente_clasificador -> subagente_validador -> consolidar
+                          -> pedir_datos [interrupt] / confirmar [interrupt] -> registrar (MCP)
+                          -> consultar_tickets (MCP) -> subagente_consultor
+                          -> fuera_alcance
+  -> servicios/mcp_client.py        MCP stdio (toda llamada exige tenant_id)
+  -> mcp_server/servidor.py         10 tools; valida tenant y token admin
+  -> database/                      SQLite: tenants, solicitudes, conversaciones, uso_tokens
 ```
 
-- `agentes/`: modelo, Clasificador, Validador y Orquestador.
-- `database/`: conexión, migraciones compatibles y persistencia de chats/tickets.
-- `mcp_server/`: registro, consulta, calificación y operación administrativa protegida.
-- `servicios/`: flujo conversacional y cliente MCP para Streamlit.
-- `frontend/app.py`: interfaz ChatGPT-like en modo claro.
+Diagramas en `docs/diagramas/`: grafo del Deep Agent, componentes, despliegue local y propuesta AWS.
 
-## Instalación en Windows PowerShell
+### Los cuatro pilares del Deep Agent (Sesión 11)
+
+| Pilar | Implementación |
+|---|---|
+| Planificación | El orquestador escribe `plan` en el estado; cada nodo marca su tarea (pendiente → en_curso → hecha). |
+| Subagentes | Clasificador, Validador y Consultor: instrucción propia, contexto limpio, salida estructurada. |
+| Memoria | `archivos` (sistema de archivos virtual: clasificacion.json, validacion.json, decision.json…) + checkpointer SqliteSaver por hilo `tenant:alumno:chat`. |
+| Instrucciones | Seis bloques por agente (rol, alcance con lo que queda FUERA, reglas, herramientas/delimitación, formato con ejemplos, criterio de detención). El texto del usuario va entre etiquetas y se declara como DATO. |
+
+**Frenos:** `MAX_ITERACIONES=2` rondas pidiendo datos, `MAX_CORRECCIONES=4`, `PRESUPUESTO_TOKENS=40 000` por turno, `recursion_limit=30`. Si el caso no converge se deriva a revisión humana (política de terminación).
+
+### Multi-tenant
+
+- Tabla `tenants` con configuración propia (dominio de correo, umbral de confianza: `upao-isia` 0.80, `upao-civil` 0.85).
+- `tenant_id NOT NULL` en todas las tablas de negocio; toda consulta filtra por él.
+- El tenant lo fija la sesión (selector en la UI), viaja en el estado del grafo y en cada llamada MCP. **Nunca lo decide el LLM** ni se toma del texto del usuario; `llamar_mcp` rechaza llamadas sin `tenant_id`.
+- El costo de cada llamada al modelo se guarda en `uso_tokens` con su tenant (FinOps: la factura se atribuye, no se estima).
+
+## Instalación (Windows PowerShell)
 
 ```powershell
 py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-Copy-Item .env.example .env
+Copy-Item .env.example .env   # luego completa OPENAI_API_KEY y ADMIN_DEMO_TOKEN
 ```
-
-Configura `OPENAI_API_KEY` en `.env`. No uses credenciales del Campus Virtual. El prototipo no implementa autenticación institucional real; la interfaz identifica claramente el modo demo y utiliza una identidad ficticia.
 
 ## Ejecución
 
@@ -40,39 +61,30 @@ Configura `OPENAI_API_KEY` en `.env`. No uses credenciales del Campus Virtual. E
 .\.venv\Scripts\streamlit.exe run frontend\app.py
 ```
 
-La base `database/solicitudes.db` se conserva y se migra automáticamente cuando se agregan columnas nuevas. No se recrea ni se elimina.
+La base `database/solicitudes.db` se migra automáticamente (no se borra). La memoria del grafo se guarda en `database/checkpoints.db`.
 
-## Flujo de demostración
+## Pruebas y evaluación
 
-1. Crea una nueva solicitud.
-2. Escribe un reclamo, por ejemplo: `No aparece mi nota del examen parcial de Machine Learning`.
-3. Completa la información solicitada si el Validador detecta faltantes.
-4. Revisa el resumen y confirma con `sí`.
-5. Verifica el código `T-000X` y el estado `En espera`.
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q                   # 34 pruebas, sin gastar tokens
+.\.venv\Scripts\python.exe -m scripts.evaluar_suite        # suite 60/25/15 con el modelo real (~US$ 0.03)
+```
 
-Las notificaciones se registran como simuladas en SQLite. No se envían correos reales.
+Resultados de la suite en `docs/evaluacion/resultados_suite.md`.
+
+## Documentación generada
+
+```powershell
+python -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m scripts.generar_diagramas    # docs/diagramas/*.png
+.\.venv\Scripts\python.exe -m scripts.generar_hoja_costos  # docs/costos/TCO_ROI_VAN.xlsx
+```
 
 ## Seguridad y límites
 
-- El modo demo no prueba matrícula ni identidad institucional.
-- Las conversaciones y tickets se consultan con el identificador del propietario.
-- La escritura requiere validaciones deterministas y confirmación explícita.
-- La confianza del LLM es una estimación, no una probabilidad calibrada.
-- El cierre de tickets pertenece a una operación administrativa protegida por `ADMIN_DEMO_TOKEN`; el estudiante no puede marcar su caso como resuelto.
-- Para producción se requiere un proveedor de identidad institucional, autorización de las fuentes oficiales y configuración segura de notificaciones.
-
-## Pruebas
-
-Con el entorno virtual activo:
-
-```powershell
-pytest -q
-python probar_chat_db.py
-python probar_sistema_final.py
-```
-
-Los scripts que ejecutan el modelo requieren `OPENAI_API_KEY`. Las pruebas de persistencia y aislamiento no necesitan exponer datos personales reales.
-
-## Guion técnico para la demostración
-
-Explica el problema AS-IS, el proceso TO-BE, el Orquestador, los subagentes, MCP, SQLite, la interfaz conversacional, un reclamo completo, un caso derivado a revisión humana y las limitaciones del prototipo. La publicación del video en YouTube y su entrega en Canvas quedan fuera de este proyecto.
+- Modo demo: identidad ficticia; no hay autenticación institucional real (SSO fuera de alcance).
+- Ninguna escritura sin confirmación explícita del estudiante (`interrupt()`).
+- El estudiante no puede aprobar ni cerrar casos: lo hace la coordinación con `ADMIN_DEMO_TOKEN`, validado en el servidor MCP.
+- La confianza del LLM es una estimación, no una probabilidad calibrada; las decisiones finales usan reglas deterministas.
+- Notificaciones simuladas en SQLite; no se envían correos.
+- La demo corre en local. La arquitectura de producción en AWS está documentada como propuesta (`docs/diagramas/arquitectura_aws.png`), no desplegada.
